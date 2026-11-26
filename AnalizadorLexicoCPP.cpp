@@ -5,6 +5,8 @@
 // 4. Torres Martinez Miguel Angel
 
 #include <iostream>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 #include <iomanip>
@@ -20,56 +22,182 @@
 using namespace std;
 
 // ============================================================================
-// Ejecuta el pipeline completo del compilador desde código fuente C++ hasta
-// la generación de código máquina, tabla de símbolos de direcciones y ejecución
+// Funciones Auxiliares de Impresión para el Compilador Unificado
 // ============================================================================
-void probarFlujoCompletoGeneracionCodigo(const string& titulo,
-                                         const string& codigoFuente,
-                                         const string& archivoEjecutable) {
+
+void imprimirCodigoFuenteNumerado(const string& codigoFuente) {
+    cout << "+------+------------------------------------------------------------------------+\n";
+    cout << "| Lin. | Codigo Fuente C++                                                      |\n";
+    cout << "+------+------------------------------------------------------------------------+\n";
+    stringstream ss(codigoFuente);
+    string linea;
+    int numLinea = 1;
+    while (getline(ss, linea)) {
+        if (!linea.empty() && linea.back() == '\r') {
+            linea.pop_back();
+        }
+        // Reemplazar tabuladores por espacios para alineación limpia
+        string lineaLimpia;
+        for (char c : linea) {
+            if (c == '\t') lineaLimpia += "    ";
+            else lineaLimpia += c;
+        }
+        if (lineaLimpia.size() > 70) {
+            lineaLimpia = lineaLimpia.substr(0, 67) + "...";
+        }
+        cout << "| " << right << setw(4) << numLinea++ << " | "
+             << left << setw(70) << lineaLimpia << " |\n";
+    }
+    cout << "+------+------------------------------------------------------------------------+\n";
+}
+
+void imprimirTablaTokensLexicos(const vector<Token>& tokens) {
+    cout << "\n+------------------------------------------------------------------------------+\n";
+    cout << "| TABLA DE TOKENS GENERADOS POR EL ANALIZADOR LEXICO                           |\n";
+    cout << "+------+--------+---------+--------------------------+-------------------------+\n";
+    cout << "| No.  | Linea  | Columna | Tipo de Token            | Lexema / Valor          |\n";
+    cout << "+------+--------+---------+--------------------------+-------------------------+\n";
+
+    if (tokens.empty()) {
+        cout << "|  --  |   --   |   --    | (Sin tokens)             | --                      |\n";
+    } else {
+        int idx = 1;
+        for (const auto& tok : tokens) {
+            string val = tok.valor;
+            if (val.size() > 23) {
+                val = val.substr(0, 20) + "...";
+            }
+            cout << "| " << right << setw(3) << idx++ << "  | "
+                 << right << setw(6) << tok.linea << " | "
+                 << right << setw(7) << tok.columna << " | "
+                 << left << setw(24) << tok.tipo << " | "
+                 << left << setw(23) << val << " |\n";
+        }
+    }
+    cout << "+------+--------+---------+--------------------------+-------------------------+\n";
+    cout << "  [+] Total de tokens reconocidos: " << tokens.size() << "\n";
+}
+
+void imprimirTablaErroresLexicos(const vector<ErrorLexico>& errores) {
+    cout << "\n+------------------------------------------------------------------------------------------+\n";
+    cout << "| [!] TABLA DE ERRORES LEXICOS DETECTADOS                                                  |\n";
+    cout << "+------+-------+---------+--------------------+--------------------------------------------+\n";
+    cout << "| No.  | Linea | Columna | Lexema Invalido    | Diagnostico Lexico                         |\n";
+    cout << "+------+-------+---------+--------------------+--------------------------------------------+\n";
+    int idx = 1;
+    for (const auto& err : errores) {
+        string val = err.valor;
+        for (char& c : val) {
+            if (c == '\n' || c == '\r') c = ' ';
+        }
+        if (val.size() > 18) val = val.substr(0, 15) + "...";
+        string msg = err.mensaje;
+        if (msg.size() > 42) msg = msg.substr(0, 39) + "...";
+
+        cout << "| " << right << setw(3) << idx++ << "  | "
+             << right << setw(5) << err.linea << " | "
+             << right << setw(7) << err.columna << " | "
+             << left << setw(18) << val << " | "
+             << left << setw(42) << msg << " |\n";
+    }
+    cout << "+------+-------+---------+--------------------+--------------------------------------------+\n";
+}
+
+void imprimirTablaErroresSintacticosSemanticos(const vector<ErrorSintactico>& errores) {
+    cout << "\n+------------------------------------------------------------------------------------------+\n";
+    cout << "| [!] TABLA DE ERRORES SINTACTICOS Y SEMANTICOS DETECTADOS                                 |\n";
+    cout << "+------+--------------+-------+---------+--------------------------------------------------+\n";
+    cout << "| No.  | Categoria    | Linea | Columna | Diagnostico                                      |\n";
+    cout << "+------+--------------+-------+---------+--------------------------------------------------+\n";
+    int idx = 1;
+    for (const auto& err : errores) {
+        string msg = err.mensaje;
+        if (msg.size() > 48) msg = msg.substr(0, 45) + "...";
+        cout << "| " << right << setw(3) << idx++ << "  | "
+             << left << setw(12) << err.tipo << " | "
+             << right << setw(5) << err.linea << " | "
+             << right << setw(7) << err.columna << " | "
+             << left << setw(48) << msg << " |\n";
+    }
+    cout << "+------+--------------+-------+---------+--------------------------------------------------+\n";
+    for (const auto& err : errores) {
+        cout << "  [!] [" << err.tipo << "] Linea " << err.linea
+             << ", Columna " << err.columna << ": " << err.mensaje << "\n";
+    }
+}
+
+// ============================================================================
+// PIPELINE UNIFICADO DEL COMPILADOR C++ (TODAS LAS FASES EN UNO SOLO)
+// Fase 1: Código Fuente
+// Fase 2: Análisis Léxico (Tabla de Tokens + Errores Léxicos)
+// Fase 3: Análisis Sintáctico y Semántico (Tabla de Símbolos + Errores)
+// Fase 4: Generación de Código Intermedio (TAC - 3 Direcciones)
+// Fase 5: Optimización de Código Intermedio (4 Reglas + Bitácora)
+// Fase 6: Generación de Código Máquina, Optimización ISA, Direcciones, .rpe y CPU
+// ============================================================================
+void ejecutarCompiladorUnificado(const string& titulo,
+                                 const string& codigoFuente,
+                                 const string& archivoEjecutable,
+                                 bool mostrarTablaTokensCompleta = true) {
     cout << "\n================================================================================" << endl;
     cout << "  " << titulo << endl;
     cout << "================================================================================" << endl;
 
+    // ------------------------------------------------------------------------
+    // FASE 1: CÓDIGO FUENTE DE ENTRADA
+    // ------------------------------------------------------------------------
     cout << "\n[FASE 1] CODIGO FUENTE DE ENTRADA:" << endl;
-    cout << "--------------------------------------------------------------------------------" << endl;
-    cout << codigoFuente << endl;
-    cout << "--------------------------------------------------------------------------------" << endl;
+    imprimirCodigoFuenteNumerado(codigoFuente);
 
+    // ------------------------------------------------------------------------
+    // FASE 2: ANÁLISIS LÉXICO
+    // ------------------------------------------------------------------------
+    cout << "\n[FASE 2] ANALISIS LEXICO ( ESCANER DE TOKENS ):" << endl;
     AnalizadorLexico lexico;
     vector<Token> tokens = lexico.analizar(codigoFuente);
 
-    cout << "\n[FASE 2] ANALISIS LEXICO:" << endl;
+    if (mostrarTablaTokensCompleta) {
+        imprimirTablaTokensLexicos(tokens);
+    }
+
     if (lexico.tieneErrores()) {
-        for (const auto& err : lexico.obtenerErrores()) {
-            cout << "  [!] Error Lexico (Linea " << err.linea << ", Col " << err.columna
-                 << "): " << err.mensaje << " ('" << err.valor << "')" << endl;
-        }
-        cout << "  [X] Generacion de codigo maquina abortada por errores lexicos." << endl;
+        imprimirTablaErroresLexicos(lexico.obtenerErrores());
+        cout << "  [X] Compilacion detenida en Fase 2 por errores lexicos ("
+             << lexico.obtenerErrores().size() << " error(es))." << endl;
         return;
     }
-    cout << "  [+] Analisis lexico completado sin errores (" << tokens.size() << " tokens generados)." << endl;
+    cout << "  [+] Fase Lexica exitosa: 0 errores lexicos (" << tokens.size() << " tokens validos)." << endl;
 
+    // ------------------------------------------------------------------------
+    // FASE 3: ANÁLISIS SINTÁCTICO Y SEMÁNTICO + TABLA DE SÍMBOLOS
+    // ------------------------------------------------------------------------
+    cout << "\n[FASE 3] ANALISIS SINTACTICO, SEMANTICO Y TABLA DE SIMBOLOS:" << endl;
     AnalizadorSintactico sintactico;
     sintactico.analizar(tokens);
 
-    cout << "\n[FASE 3] ANALISIS SINTACTICO Y SEMANTICO:" << endl;
+    sintactico.obtenerTablaSimbolos().imprimirTablaSimbolos();
+
     if (sintactico.tieneErrores()) {
-        for (const auto& err : sintactico.obtenerErrores()) {
-            cout << "  [!] [" << err.tipo << "] Linea " << err.linea
-                 << ", Col " << err.columna << ": " << err.mensaje << endl;
-        }
-        cout << "  [X] Generacion de codigo maquina abortada por errores sintacticos/semanticos." << endl;
+        imprimirTablaErroresSintacticosSemanticos(sintactico.obtenerErrores());
+        cout << "  [X] Compilacion detenida en Fase 3 por errores sintacticos/semanticos ("
+             << sintactico.obtenerErrores().size() << " error(es))." << endl;
         return;
     }
-    cout << "  [+] Validacion sintactica y semantica exitosa (0 errores)." << endl;
+    cout << "  [+] Fase Sintactica y Semantica exitosa: 0 errores detectados." << endl;
 
-    cout << "\n[FASE 4] GENERACION Y OPTIMIZACION DE CODIGO INTERMEDIO (TAC):" << endl;
+    // ------------------------------------------------------------------------
+    // FASE 4 Y 5: GENERACIÓN Y OPTIMIZACIÓN DE CÓDIGO INTERMEDIO (TAC)
+    // ------------------------------------------------------------------------
+    cout << "\n[FASE 4 Y 5] GENERACION Y OPTIMIZACION DE CODIGO INTERMEDIO (3 DIRECCIONES - TAC):" << endl;
     const vector<InstruccionTAC>& tacOriginal = sintactico.obtenerGenerador().obtenerInstrucciones();
     OptimizadorCodigo optimizadorTAC;
     vector<InstruccionTAC> tacOptimizado = optimizadorTAC.optimizar(tacOriginal);
     optimizadorTAC.imprimirComparativa();
 
-    cout << "\n[FASE 5] GENERACION DE CODIGO MAQUINA, DIRECCIONAMIENTO Y EJECUCION:" << endl;
+    // ------------------------------------------------------------------------
+    // FASE 6: GENERACIÓN DE CÓDIGO MÁQUINA, DIRECCIONAMIENTO Y EJECUCIÓN
+    // ------------------------------------------------------------------------
+    cout << "\n[FASE 6] GENERACION DE CODIGO MAQUINA, DIRECCIONAMIENTO Y EJECUCION EN CPU:" << endl;
     GeneradorCodigoMaquina generadorMaquina;
     if (!generadorMaquina.generarDesdeTAC(tacOptimizado, false)) {
         generadorMaquina.imprimirErrores();
@@ -81,26 +209,72 @@ void probarFlujoCompletoGeneracionCodigo(const string& titulo,
     generadorMaquina.imprimirAsignacionDireccionesYTablaSimbolos();
     generadorMaquina.configurarEntornoYGenerarEjecutable(archivoEjecutable);
     generadorMaquina.imprimirPreparacionYEjecucion(archivoEjecutable);
+
+    // ------------------------------------------------------------------------
+    // RESUMEN EJECUTIVO FINAL DE TODAS LAS ETAPAS DEL COMPILADOR
+    // ------------------------------------------------------------------------
+    int tuplasOrig = 0;
+    for (const auto& t : tacOriginal) if (!t.esComentarioSeccion) tuplasOrig++;
+    int tuplasOpt = 0;
+    for (const auto& t : tacOptimizado) if (!t.esComentarioSeccion) tuplasOpt++;
+
+    cout << "\n+--------------------------------------------------------------------------------------+\n";
+    cout << "| RESUMEN INTEGRAL DE COMPILACION (TODAS LAS FASES COMPLETADAS)                        |\n";
+    cout << "+------------------------------------+-------------------------------------------------+\n";
+    cout << "| Fase del Compilador                | Estado y Resultado                              |\n";
+    cout << "+------------------------------------+-------------------------------------------------+\n";
+    cout << "| 1. Analisis Lexico                 | [OK] " << left << setw(42) << (to_string(tokens.size()) + " tokens reconocidos (0 errores)") << " |\n";
+    cout << "| 2. Analisis Sintactico y Semantico | [OK] " << left << setw(42) << (to_string(sintactico.obtenerTablaSimbolos().obtenerHistorialSimbolos().size()) + " simbolo(s) validados en Tabla") << " |\n";
+    cout << "| 3. Codigo Intermedio (TAC)         | [OK] " << left << setw(42) << (to_string(tuplasOrig) + " tuplas de 3 direcciones generadas") << " |\n";
+    cout << "| 4. Optimizacion de Codigo (TAC)    | [OK] " << left << setw(42) << (to_string(tuplasOrig) + " -> " + to_string(tuplasOpt) + " tuplas (" + to_string(optimizadorTAC.obtenerBitacora().size()) + " optimizaciones)") << " |\n";
+    cout << "| 5. Codigo Maquina y Direcciones    | [OK] " << left << setw(42) << (to_string(generadorMaquina.obtenerCodigoOptimizado().size()) + " instrucciones RISC direccionadas") << " |\n";
+    cout << "| 6. Archivo Ejecutable y CPU        | [OK] " << left << setw(42) << ("Generado y ejecutado: " + archivoEjecutable) << " |\n";
+    cout << "+------------------------------------+-------------------------------------------------+\n";
 }
 
-int main() {
-    std::cout << "Anguiano Garcia Angel Yahir Guadalupe, Figueroa Robles Axel Israel, Molina Alvarado Alvaro Moises, Torres Martinez Miguel Angel" << std::endl;
+// ============================================================================
+// Función original de Actividad 13 conservada intacta para compatibilidad
+// ============================================================================
+void probarFlujoCompletoGeneracionCodigo(const string& titulo,
+                                         const string& codigoFuente,
+                                         const string& archivoEjecutable) {
+    ejecutarCompiladorUnificado(titulo, codigoFuente, archivoEjecutable, false);
+}
 
-    SetConsoleOutputCP(CP_UTF8);
+// ============================================================================
+// Pruebas originales de la Actividad 12 y Actividad 13 (Revisadas por Profesor)
+// ============================================================================
+void ejecutarPruebasActividadesAnteriores() {
+    cout << "\n================================================================================" << endl;
+    cout << "  HISTORIAL DE PRACTICAS REVISADAS (ACTIVIDADES 12 Y 13)" << endl;
+    cout << "================================================================================" << endl;
 
+    // ------------------------------------------------------------------------
+    // Pruebas individuales de Actividad 12 (4 Reglas de Optimización TAC)
+    // ------------------------------------------------------------------------
+    cout << "\n>>> [ACTIVIDAD 12] PRUEBA DE LAS 4 REGLAS DE OPTIMIZACION DE CODIGO INTERMEDIO:" << endl;
+    vector<InstruccionTAC> tuplasAct12 = {
+        {"t1 = a + b", "Suma inicial de a + b", false},
+        {"t2 = a + b", "Calculo repetido de a + b (Regla 3)", false},
+        {"basura = 999", "Variable nunca utilizada (Regla 2)", false},
+        {"temp = t1", "Asignacion temporal intermedia (Regla 4)", false},
+        {"temp = t2", "Sobrescritura de temp sin lectura previa (Regla 4)", false},
+        {"goto L_SALIDA", "Salto incondicional hacia L_SALIDA (Regla 1)", false},
+        {"codigoMuerto = 123", "Instruccion inalcanzable tras goto (Regla 1)", false},
+        {"L_SALIDA:", "Etiqueta destino del salto", false},
+        {"result = temp", "Copia final a result (Regla 4)", false}
+    };
+    OptimizadorCodigo optAct12;
+    optAct12.optimizar(tuplasAct12);
+    optAct12.imprimirComparativa();
+
+    // ------------------------------------------------------------------------
+    // Pruebas de Actividad 13 (Generación de Código Máquina y Ejecución)
+    // ------------------------------------------------------------------------
     cout << "\n================================================================================" << endl;
     cout << "  ACTIVIDAD 13.- GENERACION DE CODIGO (CODIGO MAQUINA Y EJECUCION) - C++" << endl;
     cout << "================================================================================" << endl;
 
-    // =========================================================================
-    // PRUEBA 1 (VALIDA): PUNTO 1.1 - TRADUCCIÓN DE CÓDIGO INTERMEDIO A
-    // INSTRUCCIONES DE MÁQUINA (MAPEO DE INSTRUCCIONES)
-    // Ejemplo exacto de la práctica:
-    //   t1 = a + b
-    //   t2 = t1 * c
-    //   result = t2
-    // -> LOAD R1, a | ADD R1, b | MUL R1, c | STORE result, R1
-    // =========================================================================
     cout << "\n================================================================================" << endl;
     cout << "  PRUEBA 1 (VALIDA): 1.1. MAPEO DE INSTRUCCIONES (TAC A CODIGO MAQUINA)" << endl;
     cout << "================================================================================" << endl;
@@ -113,14 +287,6 @@ int main() {
     genMapeo.generarDesdeTAC(casoMapeo, false, {{"a", 4}, {"b", 6}, {"c", 5}});
     genMapeo.imprimirMapeoInstrucciones();
 
-    // =========================================================================
-    // PRUEBA 2 (VALIDA): PUNTO 1.2 - OPTIMIZACIÓN DE INSTRUCCIONES DE MÁQUINA
-    // Ejemplo exacto de la práctica:
-    //   t1 = a + b
-    //   t2 = t1 + c
-    //   result = t2
-    // -> ADD R1, a | ADD R1, b | ADD R1, c | STORE result, R1
-    // =========================================================================
     cout << "\n================================================================================" << endl;
     cout << "  PRUEBA 2 (VALIDA): 1.2. OPTIMIZACION DE INSTRUCCIONES DE MAQUINA" << endl;
     cout << "================================================================================" << endl;
@@ -133,17 +299,6 @@ int main() {
     genOptMaquina.generarDesdeTAC(casoOptMaquina, true, {{"a", 10}, {"b", 20}, {"c", 30}});
     genOptMaquina.imprimirOptimizacionInstrucciones();
 
-    // =========================================================================
-    // PRUEBA 3 (VALIDA): PUNTO 2.1 Y 2.2 - ASIGNACIÓN DE DIRECCIONES DE MEMORIA
-    // Y GENERACIÓN DE TABLA DE SÍMBOLOS
-    // Ejemplo exacto de la práctica:
-    //   L1: t1 = a + b
-    //   L2: t2 = t1 * c
-    //   result = t2
-    // -> 0x1000: LOAD R1, 0x2000 | 0x1004: ADD R1, 0x2004
-    //    0x1008: MUL R1, 0x2008  | 0x100C: STORE 0x3000, R1
-    // Tabla de símbolos: a=0x2000, b=0x2004, c=0x2008, result=0x3000
-    // =========================================================================
     cout << "\n================================================================================" << endl;
     cout << "  PRUEBA 3 (VALIDA): 2. ASIGNACION DE DIRECCIONES DE MEMORIA Y TABLA DE SIMBOLOS" << endl;
     cout << "================================================================================" << endl;
@@ -156,21 +311,12 @@ int main() {
     genDirecciones.generarDesdeTAC(casoDirecciones, false, {{"a", 10}, {"b", 20}, {"c", 3}});
     genDirecciones.imprimirAsignacionDireccionesYTablaSimbolos();
 
-    // =========================================================================
-    // PRUEBA 4 (VALIDA): PUNTO 3.1 Y 3.2 - PREPARACIÓN PARA LA EJECUCIÓN
-    // (CREACIÓN DE ARCHIVO EJECUTABLE, CONFIGURACIÓN DE ENTORNO Y EJECUCIÓN)
-    // =========================================================================
     cout << "\n================================================================================" << endl;
     cout << "  PRUEBA 4 (VALIDA): 3. PREPARACION PARA LA EJECUCION Y SIMULACION DE CPU" << endl;
     cout << "================================================================================" << endl;
     genDirecciones.configurarEntornoYGenerarEjecutable("programa_ejecutable_p4.rpe", {{"a", 10}, {"b", 20}, {"c", 3}});
     genDirecciones.imprimirPreparacionYEjecucion("programa_ejecutable_p4.rpe");
 
-    // =========================================================================
-    // PRUEBA 5 (VALIDA): FLUJO INTEGRAL COMPLETO DEL COMPILADOR C++
-    // (Código Fuente -> Léxico -> Sintáctico/Semántico -> TAC -> Optimizador TAC
-    //  -> Código Máquina -> Direccionamiento -> Archivo Ejecutable -> CPU)
-    // =========================================================================
     string codigoFuenteIntegral = R"(
         int a = 12;
         int b = 8;
@@ -196,10 +342,6 @@ int main() {
         "ejecutable_integral_p5.rpe"
     );
 
-    // =========================================================================
-    // PRUEBA 6 (INVALIDA): DETECCIÓN DE ERRORES EN GENERACIÓN DE CÓDIGO MÁQUINA
-    // Y EN PIPELINE DEL COMPILADOR (PRUEBAS INVÁLIDAS DE TODAS LAS REGLAS)
-    // =========================================================================
     cout << "\n================================================================================" << endl;
     cout << "  PRUEBA 6A (INVALIDA): ERRORES DE TRADUCCION ISA Y DIRECCIONAMIENTO DE MEMORIA" << endl;
     cout << "================================================================================" << endl;
@@ -225,7 +367,367 @@ int main() {
         codigoFuenteInvalido,
         "ejecutable_invalido.rpe"
     );
+}
 
-    std::cout << "Anguiano Garcia Angel Yahir Guadalupe, Figueroa Robles Axel Israel, Molina Alvarado Alvaro Moises, Torres Martinez Miguel Angel" << std::endl;
+// ============================================================================
+// Caso Maestro Integral del Compilador (Muestra todas las fases y tablas)
+// ============================================================================
+void ejecutarDemostracionMaestroIntegral() {
+    string codigoMaestro = R"(// Programa Maestro Integral - Compilador C++ RigoPapu
+int precioBase = 25;
+int cantidad = 4;
+int descuento = 15;
+
+// 1. Variable no utilizada (sera eliminada por Regla 2 de Optimizacion TAC)
+int variableSinUso = 404;
+
+// 2. Expresiones aritmeticas y calculo repetido (Regla 3 de Optimizacion TAC)
+int subtotal = precioBase * cantidad;
+int subtotalRepetido = precioBase * cantidad;
+
+// 3. Asignacion sobrescrita sin lectura previa (Regla 4 de Optimizacion TAC)
+int bono = 100;
+bono = 30;
+
+int acumulado = subtotal + bono;
+
+// 4. Salto con codigo muerto intermedio (Regla 1 de Optimizacion TAC)
+goto L_APLICAR_DESCUENTO;
+acumulado = 9999;
+L_APLICAR_DESCUENTO:
+
+// 5. Estructura condicional if-else evaluada en tiempo de ejecucion
+int result = 0;
+if (acumulado > 100) {
+    result = acumulado - descuento;
+} else {
+    result = acumulado;
+})";
+
+    ejecutarCompiladorUnificado(
+        "DEMOSTRACION INTEGRAL DEL COMPILADOR C++ (TODAS LAS FASES EN UNO SOLO)",
+        codigoMaestro,
+        "ejecutable_maestro_integral.rpe",
+        true
+    );
+}
+
+// ============================================================================
+// Galería de Casos de Prueba por Estructura y Validación de Errores
+// ============================================================================
+void ejecutarCasoGaleria(int opcionCaso) {
+    if (opcionCaso == 1) {
+        string codigoIfElse = R"(// Caso 1: Estructura Condicional if-else y Operadores Relacionales
+int temperatura = 35;
+int umbral = 25;
+int result = 0;
+
+if (temperatura >= umbral) {
+    result = temperatura * 2;
+} else {
+    result = temperatura + 10;
+})";
+        ejecutarCompiladorUnificado(
+            "CASO 1: ESTRUCTURA CONDICIONAL IF - ELSE (FLUJO COMPLETO)",
+            codigoIfElse,
+            "ejecutable_if_else.rpe",
+            true
+        );
+    } else if (opcionCaso == 2) {
+        string codigoWhile = R"(// Caso 2: Ciclo While con Acumulador Aritmetico
+int contador = 1;
+int limite = 4;
+int result = 0;
+
+while (contador <= limite) {
+    result = result + 10;
+    contador = contador + 1;
+})";
+        ejecutarCompiladorUnificado(
+            "CASO 2: ESTRUCTURA CICLICA WHILE EN PROCESADOR (FLUJO COMPLETO)",
+            codigoWhile,
+            "ejecutable_while.rpe",
+            true
+        );
+    } else if (opcionCaso == 3) {
+        string codigoSwitch = R"(// Caso 3: Estructura Switch-Case-Default con Break
+int opcion = 2;
+int base = 50;
+int result = 0;
+
+switch (opcion) {
+    case 1:
+        result = base + 10;
+        break;
+    case 2:
+        result = base * 3;
+        break;
+    default:
+        result = base;
+        break;
+})";
+        ejecutarCompiladorUnificado(
+            "CASO 3: ESTRUCTURA SWITCH - CASE - DEFAULT (FLUJO COMPLETO)",
+            codigoSwitch,
+            "ejecutable_switch.rpe",
+            true
+        );
+    } else if (opcionCaso == 4) {
+        string codigoPOO = R"(// Caso 4: Clases, Metodos, Instanciacion con 'new' y Llamadas
+class Calculadora {
+    int obtenerBono() {
+        int bono = 45;
+        return bono;
+    }
+}
+
+Calculadora calc = new Calculadora();
+int valorInicial = 55;
+int bonoObtenido = calc.obtenerBono();
+int result = valorInicial + bonoObtenido;)";
+        ejecutarCompiladorUnificado(
+            "CASO 4: CLASES, METODOS Y OBJETOS EN C++ (FLUJO COMPLETO)",
+            codigoPOO,
+            "ejecutable_poo.rpe",
+            true
+        );
+    } else if (opcionCaso == 5) {
+        string codigoErrLexico = R"(// Caso 5: Deteccion de Errores Lexicos
+int 123variableMalFormada = 10;
+float piInvalido = 3.14.159;
+int costo$ = 50 @ 2;
+string textoSinCerrar = "Cadena abierta sin comillas;)";
+        ejecutarCompiladorUnificado(
+            "CASO 5 (PRUEBA INVALIDA): DETECCION DE ERRORES LEXICOS",
+            codigoErrLexico,
+            "ejecutable_err_lexico.rpe",
+            true
+        );
+    } else if (opcionCaso == 6) {
+        string codigoErrSemantico = R"(// Caso 6: Deteccion de Errores Sintacticos y Semanticos
+int a = 20;
+int a = 40;
+int textoEnEntero = "incompatible";
+int divCero = a / 0;
+if (a) {
+    result = variableFantasma + 1;
+}
+break;
+return 10;)";
+        ejecutarCompiladorUnificado(
+            "CASO 6 (PRUEBA INVALIDA): DETECCION DE ERRORES SINTACTICOS Y SEMANTICOS",
+            codigoErrSemantico,
+            "ejecutable_err_semantico.rpe",
+            true
+        );
+    }
+}
+
+void menuGaleriaCasos() {
+    while (true) {
+        cout << "\n+------------------------------------------------------------------------------+\n";
+        cout << "| GALERIA DE CASOS DE PRUEBA DEL COMPILADOR (FLUJO COMPLETO FASES 1 A 6)       |\n";
+        cout << "+------------------------------------------------------------------------------+\n";
+        cout << "|  [1] Estructura Condicional (if - else) y comparaciones                      |\n";
+        cout << "|  [2] Estructura Ciclica (while) con simulacion de iteraciones en CPU         |\n";
+        cout << "|  [3] Estructura Switch - Case - Default con saltos condicionales             |\n";
+        cout << "|  [4] Programacion Orientada a Objetos (class, new, llamada a metodo)         |\n";
+        cout << "|  [5] Prueba de Errores Lexicos (identificador, decimal, simbolo, cadena)     |\n";
+        cout << "|  [6] Prueba de Errores Sintacticos y Semanticos (tipos, alcance, div/0)      |\n";
+        cout << "|  [7] Ejecutar TODOS los casos de la galeria en secuencia                     |\n";
+        cout << "|  [0] Volver al menu principal                                                |\n";
+        cout << "+------------------------------------------------------------------------------+\n";
+        cout << "  Seleccione un caso [0-7]: ";
+
+        string entrada;
+        if (!getline(cin, entrada)) break;
+        if (entrada.empty()) continue;
+
+        int op = -1;
+        try { op = stoi(entrada); } catch (...) { op = -1; }
+
+        if (op == 0) break;
+        if (op >= 1 && op <= 6) {
+            ejecutarCasoGaleria(op);
+        } else if (op == 7) {
+            for (int c = 1; c <= 6; ++c) {
+                ejecutarCasoGaleria(c);
+            }
+        } else {
+            cout << "  [!] Opcion no valida. Intente de nuevo.\n";
+        }
+    }
+}
+
+// ============================================================================
+// Entrada de Código Fuente Manual o desde Archivo Externo
+// ============================================================================
+void compilarDesdeConsolaInteractiva() {
+    cout << "\n+------------------------------------------------------------------------------+\n";
+    cout << "| INGRESO DE CODIGO FUENTE C++ EN CONSOLA                                      |\n";
+    cout << "+------------------------------------------------------------------------------+\n";
+    cout << "| Escriba o pegue su codigo C++ linea por linea.                               |\n";
+    cout << "| Para terminar y compilar, escriba la palabra FIN en una linea nueva.         |\n";
+    cout << "| (Si presiona Enter seguido de FIN sin escribir nada, se usara un ejemplo)    |\n";
+    cout << "+------------------------------------------------------------------------------+\n";
+
+    string codigoAcumulado;
+    string linea;
+    int numLinea = 1;
+    while (true) {
+        cout << "  " << right << setw(2) << numLinea << " > ";
+        if (!getline(cin, linea)) break;
+        if (!linea.empty() && linea.back() == '\r') linea.pop_back();
+        if (linea == "FIN" || linea == "fin") break;
+        codigoAcumulado += linea + "\n";
+        numLinea++;
+    }
+
+    if (codigoAcumulado.find_first_not_of(" \t\r\n") == string::npos) {
+        cout << "  [i] Entrada vacia: cargando fragmento C++ de demostracion rapida...\n";
+        codigoAcumulado = R"(int x = 14;
+int y = 6;
+int suma = x + y;
+int result = suma * 3;)";
+    }
+
+    ejecutarCompiladorUnificado(
+        "COMPILACION DE CODIGO FUENTE INGRESADO DESDE CONSOLA",
+        codigoAcumulado,
+        "ejecutable_consola.rpe",
+        true
+    );
+}
+
+void compilarDesdeArchivoExterno(const string& rutaPorDefecto = "programa_prueba.txt") {
+    cout << "\n+------------------------------------------------------------------------------+\n";
+    cout << "| COMPILAR CODIGO FUENTE DESDE ARCHIVO EXTERNO (.cpp / .txt)                   |\n";
+    cout << "+------------------------------------------------------------------------------+\n";
+    cout << "  Ingrese la ruta del archivo (Enter para usar '" << rutaPorDefecto << "'): ";
+
+    string ruta;
+    if (!getline(cin, ruta)) return;
+    if (!ruta.empty() && ruta.back() == '\r') ruta.pop_back();
+    if (ruta.empty()) {
+        ruta = rutaPorDefecto;
+    }
+
+    ifstream archivo(ruta);
+    if (!archivo.is_open()) {
+        cout << "  [X] No se pudo abrir el archivo '" << ruta << "'. Verifique que exista.\n";
+        return;
+    }
+
+    stringstream buffer;
+    buffer << archivo.rdbuf();
+    archivo.close();
+
+    ejecutarCompiladorUnificado(
+        "COMPILACION DESDE ARCHIVO EXTERNO: " + ruta,
+        buffer.str(),
+        "ejecutable_archivo.rpe",
+        true
+    );
+}
+
+// ============================================================================
+// Función Principal (Menú Interactivo Unificado + Soporte de Argumentos CLI)
+// ============================================================================
+int main(int argc, char* argv[]) {
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+
+    cout << "================================================================================" << endl;
+    cout << "  COMPILADOR INTEGRAL C++ (TRADUCTORES DE LENGUAJES) - EQUIPO RIGOPAPU" << endl;
+    cout << "================================================================================" << endl;
+    cout << "  Integrantes del Equipo:" << endl;
+    cout << "    1. Anguiano Garcia Angel Yahir Guadalupe" << endl;
+    cout << "    2. Figueroa Robles Axel Israel" << endl;
+    cout << "    3. Molina Alvarado Alvaro Moises" << endl;
+    cout << "    4. Torres Martinez Miguel Angel" << endl;
+    cout << "================================================================================" << endl;
+
+    // Soporte de ejecución directa por argumentos de línea de comandos
+    if (argc > 1) {
+        string arg = argv[1];
+        if (arg == "--demo") {
+            ejecutarDemostracionMaestroIntegral();
+            return 0;
+        } else if (arg == "--act13" || arg == "--anterior") {
+            ejecutarPruebasActividadesAnteriores();
+            return 0;
+        } else if (arg == "--todo") {
+            ejecutarDemostracionMaestroIntegral();
+            for (int c = 1; c <= 6; ++c) ejecutarCasoGaleria(c);
+            ejecutarPruebasActividadesAnteriores();
+            return 0;
+        } else {
+            ifstream arch(arg);
+            if (arch.is_open()) {
+                stringstream buf;
+                buf << arch.rdbuf();
+                arch.close();
+                ejecutarCompiladorUnificado(
+                    "COMPILACION DESDE ARCHIVO: " + arg,
+                    buf.str(),
+                    "ejecutable_cli.rpe",
+                    true
+                );
+                return 0;
+            }
+        }
+    }
+
+    // Menú principal interactivo para presentar al profesor
+    while (true) {
+        cout << "\n+==============================================================================+\n";
+        cout << "|                   MENU PRINCIPAL - COMPILADOR UNIFICADO C++                  |\n";
+        cout << "+==============================================================================+\n";
+        cout << "|  [1] Ejecutar Demostracion Integral (Todas las Fases y Tablas en Uno Solo)   |\n";
+        cout << "|  [2] Escribir / Pegar Codigo Fuente C++ en Consola y Compilar Todo           |\n";
+        cout << "|  [3] Compilar Codigo Fuente desde Archivo Externo (ej. programa_prueba.txt)  |\n";
+        cout << "|  [4] Galeria de Casos (if-else, while, switch, clases/POO, errores)          |\n";
+        cout << "|  [5] Ejecutar Pruebas Revisadas por el Profesor (Actividades 12 y 13)        |\n";
+        cout << "|  [6] Ejecutar Demostracion Completa + Galeria + Actividades Anteriores       |\n";
+        cout << "|  [0] Salir                                                                   |\n";
+        cout << "+==============================================================================+\n";
+        cout << "  Seleccione una opcion [0-6]: ";
+
+        string entrada;
+        if (!getline(cin, entrada)) {
+            break;
+        }
+        if (entrada.empty()) continue;
+
+        int opcion = -1;
+        try {
+            opcion = stoi(entrada);
+        } catch (...) {
+            opcion = -1;
+        }
+
+        if (opcion == 0) {
+            cout << "\n  [+] Saliendo del Compilador C++. ¡Exito en su presentacion!\n";
+            break;
+        } else if (opcion == 1) {
+            ejecutarDemostracionMaestroIntegral();
+        } else if (opcion == 2) {
+            compilarDesdeConsolaInteractiva();
+        } else if (opcion == 3) {
+            compilarDesdeArchivoExterno("programa_prueba.txt");
+        } else if (opcion == 4) {
+            menuGaleriaCasos();
+        } else if (opcion == 5) {
+            ejecutarPruebasActividadesAnteriores();
+        } else if (opcion == 6) {
+            ejecutarDemostracionMaestroIntegral();
+            for (int c = 1; c <= 6; ++c) ejecutarCasoGaleria(c);
+            ejecutarPruebasActividadesAnteriores();
+        } else {
+            cout << "  [!] Opcion invalida. Por favor ingrese un numero entre 0 y 6.\n";
+        }
+    }
+
+    cout << "\nAnguiano Garcia Angel Yahir Guadalupe, Figueroa Robles Axel Israel, Molina Alvarado Alvaro Moises, Torres Martinez Miguel Angel" << endl;
     return 0;
 }

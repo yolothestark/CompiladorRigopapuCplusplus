@@ -1,4 +1,2168 @@
-Anguiano Garcia Angel Yahir Guadalupe, Figueroa Robles Axel Israel, Molina Alvarado Alvaro Moises, Torres Martinez Miguel Angel
+﻿================================================================================
+  COMPILADOR INTEGRAL C++ (TRADUCTORES DE LENGUAJES) - EQUIPO RIGOPAPU
+================================================================================
+  Integrantes del Equipo:
+    1. Anguiano Garcia Angel Yahir Guadalupe
+    2. Figueroa Robles Axel Israel
+    3. Molina Alvarado Alvaro Moises
+    4. Torres Martinez Miguel Angel
+================================================================================
+
+================================================================================
+  DEMOSTRACION INTEGRAL DEL COMPILADOR C++ (TODAS LAS FASES EN UNO SOLO)
+================================================================================
+
+[FASE 1] CODIGO FUENTE DE ENTRADA:
++------+------------------------------------------------------------------------+
+| Lin. | Codigo Fuente C++                                                      |
++------+------------------------------------------------------------------------+
+|    1 | // Programa Maestro Integral - Compilador C++ RigoPapu                 |
+|    2 | int precioBase = 25;                                                   |
+|    3 | int cantidad = 4;                                                      |
+|    4 | int descuento = 15;                                                    |
+|    5 |                                                                        |
+|    6 | // 1. Variable no utilizada (sera eliminada por Regla 2 de Optimiza... |
+|    7 | int variableSinUso = 404;                                              |
+|    8 |                                                                        |
+|    9 | // 2. Expresiones aritmeticas y calculo repetido (Regla 3 de Optimi... |
+|   10 | int subtotal = precioBase * cantidad;                                  |
+|   11 | int subtotalRepetido = precioBase * cantidad;                          |
+|   12 |                                                                        |
+|   13 | // 3. Asignacion sobrescrita sin lectura previa (Regla 4 de Optimiz... |
+|   14 | int bono = 100;                                                        |
+|   15 | bono = 30;                                                             |
+|   16 |                                                                        |
+|   17 | int acumulado = subtotal + bono;                                       |
+|   18 |                                                                        |
+|   19 | // 4. Salto con codigo muerto intermedio (Regla 1 de Optimizacion TAC) |
+|   20 | goto L_APLICAR_DESCUENTO;                                              |
+|   21 | acumulado = 9999;                                                      |
+|   22 | L_APLICAR_DESCUENTO:                                                   |
+|   23 |                                                                        |
+|   24 | // 5. Estructura condicional if-else evaluada en tiempo de ejecucion   |
+|   25 | int result = 0;                                                        |
+|   26 | if (acumulado > 100) {                                                 |
+|   27 |     result = acumulado - descuento;                                    |
+|   28 | } else {                                                               |
+|   29 |     result = acumulado;                                                |
+|   30 | }                                                                      |
++------+------------------------------------------------------------------------+
+
+[FASE 2] ANALISIS LEXICO ( ESCANER DE TOKENS ):
+
++------------------------------------------------------------------------------+
+| TABLA DE TOKENS GENERADOS POR EL ANALIZADOR LEXICO                           |
++------+--------+---------+--------------------------+-------------------------+
+| No.  | Linea  | Columna | Tipo de Token            | Lexema / Valor          |
++------+--------+---------+--------------------------+-------------------------+
+|   1  |      2 |       1 | PALABRA_CLAVE            | int                     |
+|   2  |      2 |       5 | IDENTIFICADOR            | precioBase              |
+|   3  |      2 |      16 | OPERADOR_ASIGNACION      | =                       |
+|   4  |      2 |      18 | ENTERO                   | 25                      |
+|   5  |      2 |      20 | SIMBOLO                  | ;                       |
+|   6  |      3 |       1 | PALABRA_CLAVE            | int                     |
+|   7  |      3 |       5 | IDENTIFICADOR            | cantidad                |
+|   8  |      3 |      14 | OPERADOR_ASIGNACION      | =                       |
+|   9  |      3 |      16 | ENTERO                   | 4                       |
+|  10  |      3 |      17 | SIMBOLO                  | ;                       |
+|  11  |      4 |       1 | PALABRA_CLAVE            | int                     |
+|  12  |      4 |       5 | IDENTIFICADOR            | descuento               |
+|  13  |      4 |      15 | OPERADOR_ASIGNACION      | =                       |
+|  14  |      4 |      17 | ENTERO                   | 15                      |
+|  15  |      4 |      19 | SIMBOLO                  | ;                       |
+|  16  |      7 |       1 | PALABRA_CLAVE            | int                     |
+|  17  |      7 |       5 | IDENTIFICADOR            | variableSinUso          |
+|  18  |      7 |      20 | OPERADOR_ASIGNACION      | =                       |
+|  19  |      7 |      22 | ENTERO                   | 404                     |
+|  20  |      7 |      25 | SIMBOLO                  | ;                       |
+|  21  |     10 |       1 | PALABRA_CLAVE            | int                     |
+|  22  |     10 |       5 | IDENTIFICADOR            | subtotal                |
+|  23  |     10 |      14 | OPERADOR_ASIGNACION      | =                       |
+|  24  |     10 |      16 | IDENTIFICADOR            | precioBase              |
+|  25  |     10 |      27 | OPERADOR_ARITMETICO      | *                       |
+|  26  |     10 |      29 | IDENTIFICADOR            | cantidad                |
+|  27  |     10 |      37 | SIMBOLO                  | ;                       |
+|  28  |     11 |       1 | PALABRA_CLAVE            | int                     |
+|  29  |     11 |       5 | IDENTIFICADOR            | subtotalRepetido        |
+|  30  |     11 |      22 | OPERADOR_ASIGNACION      | =                       |
+|  31  |     11 |      24 | IDENTIFICADOR            | precioBase              |
+|  32  |     11 |      35 | OPERADOR_ARITMETICO      | *                       |
+|  33  |     11 |      37 | IDENTIFICADOR            | cantidad                |
+|  34  |     11 |      45 | SIMBOLO                  | ;                       |
+|  35  |     14 |       1 | PALABRA_CLAVE            | int                     |
+|  36  |     14 |       5 | IDENTIFICADOR            | bono                    |
+|  37  |     14 |      10 | OPERADOR_ASIGNACION      | =                       |
+|  38  |     14 |      12 | ENTERO                   | 100                     |
+|  39  |     14 |      15 | SIMBOLO                  | ;                       |
+|  40  |     15 |       1 | IDENTIFICADOR            | bono                    |
+|  41  |     15 |       6 | OPERADOR_ASIGNACION      | =                       |
+|  42  |     15 |       8 | ENTERO                   | 30                      |
+|  43  |     15 |      10 | SIMBOLO                  | ;                       |
+|  44  |     17 |       1 | PALABRA_CLAVE            | int                     |
+|  45  |     17 |       5 | IDENTIFICADOR            | acumulado               |
+|  46  |     17 |      15 | OPERADOR_ASIGNACION      | =                       |
+|  47  |     17 |      17 | IDENTIFICADOR            | subtotal                |
+|  48  |     17 |      26 | OPERADOR_ARITMETICO      | +                       |
+|  49  |     17 |      28 | IDENTIFICADOR            | bono                    |
+|  50  |     17 |      32 | SIMBOLO                  | ;                       |
+|  51  |     20 |       1 | PALABRA_CLAVE            | goto                    |
+|  52  |     20 |       6 | IDENTIFICADOR            | L_APLICAR_DESCUENTO     |
+|  53  |     20 |      25 | SIMBOLO                  | ;                       |
+|  54  |     21 |       1 | IDENTIFICADOR            | acumulado               |
+|  55  |     21 |      11 | OPERADOR_ASIGNACION      | =                       |
+|  56  |     21 |      13 | ENTERO                   | 9999                    |
+|  57  |     21 |      17 | SIMBOLO                  | ;                       |
+|  58  |     22 |       1 | IDENTIFICADOR            | L_APLICAR_DESCUENTO     |
+|  59  |     22 |      20 | SIMBOLO                  | :                       |
+|  60  |     25 |       1 | PALABRA_CLAVE            | int                     |
+|  61  |     25 |       5 | IDENTIFICADOR            | result                  |
+|  62  |     25 |      12 | OPERADOR_ASIGNACION      | =                       |
+|  63  |     25 |      14 | ENTERO                   | 0                       |
+|  64  |     25 |      15 | SIMBOLO                  | ;                       |
+|  65  |     26 |       1 | PALABRA_CLAVE            | if                      |
+|  66  |     26 |       4 | SIMBOLO                  | (                       |
+|  67  |     26 |       5 | IDENTIFICADOR            | acumulado               |
+|  68  |     26 |      15 | OPERADOR_RELACIONAL      | >                       |
+|  69  |     26 |      17 | ENTERO                   | 100                     |
+|  70  |     26 |      20 | SIMBOLO                  | )                       |
+|  71  |     26 |      22 | SIMBOLO                  | {                       |
+|  72  |     27 |       5 | IDENTIFICADOR            | result                  |
+|  73  |     27 |      12 | OPERADOR_ASIGNACION      | =                       |
+|  74  |     27 |      14 | IDENTIFICADOR            | acumulado               |
+|  75  |     27 |      24 | OPERADOR_ARITMETICO      | -                       |
+|  76  |     27 |      26 | IDENTIFICADOR            | descuento               |
+|  77  |     27 |      35 | SIMBOLO                  | ;                       |
+|  78  |     28 |       1 | SIMBOLO                  | }                       |
+|  79  |     28 |       3 | PALABRA_CLAVE            | else                    |
+|  80  |     28 |       8 | SIMBOLO                  | {                       |
+|  81  |     29 |       5 | IDENTIFICADOR            | result                  |
+|  82  |     29 |      12 | OPERADOR_ASIGNACION      | =                       |
+|  83  |     29 |      14 | IDENTIFICADOR            | acumulado               |
+|  84  |     29 |      23 | SIMBOLO                  | ;                       |
+|  85  |     30 |       1 | SIMBOLO                  | }                       |
++------+--------+---------+--------------------------+-------------------------+
+  [+] Total de tokens reconocidos: 85
+  [+] Fase Lexica exitosa: 0 errores lexicos (85 tokens validos).
+
+[FASE 3] ANALISIS SINTACTICO, SEMANTICO Y TABLA DE SIMBOLOS:
+
++--------------------------------------------------------------------------------------+
+| TABLA DE SIMBOLOS SEMANTICA (VARIABLES, OBJETOS, CLASES Y METODOS)                   |
++------+----------------------+--------------+------------+-------+-------+------------+
+| No.  | Identificador        | Tipo de Dato | Alcance    | Linea | Col.  | Clase/Ref  |
++------+----------------------+--------------+------------+-------+-------+------------+
+|   1  | precioBase           | int          | global     |     2 |     5 | --         |
+|   2  | cantidad             | int          | global     |     3 |     5 | --         |
+|   3  | descuento            | int          | global     |     4 |     5 | --         |
+|   4  | variableSinUso       | int          | global     |     7 |     5 | --         |
+|   5  | subtotal             | int          | global     |    10 |     5 | --         |
+|   6  | subtotalRepetido     | int          | global     |    11 |     5 | --         |
+|   7  | bono                 | int          | global     |    14 |     5 | --         |
+|   8  | acumulado            | int          | global     |    17 |     5 | --         |
+|   9  | result               | int          | global     |    25 |     5 | --         |
++------+----------------------+--------------+------------+-------+-------+------------+
+  [+] Fase Sintactica y Semantica exitosa: 0 errores detectados.
+
+[FASE 4 Y 5] GENERACION Y OPTIMIZACION DE CODIGO INTERMEDIO (3 DIRECCIONES - TAC):
+
++------------------------------------------------------------------------------+
+| CODIGO INTERMEDIO ORIGINAL (ANTES DE OPTIMIZAR)                              |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion TAC (Tupla)      | Descripcion / Comentario               |
++------+------------------------------+----------------------------------------+
+|   1  | precioBase = 25              | Asigna el valor 25 a precioBase        |
+|   2  | cantidad = 4                 | Asigna el valor 4 a cantidad           |
+|   3  | descuento = 15               | Asigna el valor 15 a descuento         |
+|   4  | variableSinUso = 404         | Asigna el valor 404 a variableSinUso   |
+|   5  | t1 = precioBase * cantidad   | t1 es una etiqueta temporal para la... |
+|   6  | subtotal = t1                | Asigna el valor t1 a subtotal          |
+|   7  | t2 = precioBase * cantidad   | t2 es una etiqueta temporal para la... |
+|   8  | subtotalRepetido = t2        | Asigna el valor t2 a subtotalRepetido  |
+|   9  | bono = 100                   | Asigna el valor 100 a bono             |
+|  10  | bono = 30                    | Asigna el valor de 30 a bono           |
+|  11  | t3 = subtotal + bono         | t3 es una etiqueta temporal para la... |
+|  12  | acumulado = t3               | Asigna el valor t3 a acumulado         |
+|  13  | goto L_APLICAR_DESCUENTO     | Salto incondicional a la etiqueta L... |
+|  14  | acumulado = 9999             | Asigna el valor de 9999 a acumulado    |
+|  15  | L_APLICAR_DESCUENTO:         | Declaracion de la etiqueta L_APLICA... |
+|  16  | result = 0                   | Asigna el valor 0 a result             |
+|  17  | t4 = acumulado > 100         | t4 es una etiqueta temporal para la... |
+|  18  | if t4 goto L1                | Si t4 es verdadero, salta a la etiq... |
+|  19  | result = acumulado           | Asigna el valor de acumulado a result  |
+|  20  | goto L2                      | Salta a la etiqueta L2 despues del ... |
+|  21  | L1:                          | Etiqueta L1 para el bloque if          |
+|  22  | t5 = acumulado - descuento   | t5 es una etiqueta temporal para la... |
+|  23  | result = t5                  | Asigna el valor de t5 a result         |
+|  24  | L2:                          | Etiqueta L2 marca el final de la es... |
++------+------------------------------+----------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| BITACORA DE REGLAS DE OPTIMIZACION APLICADAS                                                       |
++-----------------------------------+----------------------------------------------------------------+
+| Regla Aplicada                    | Detalle de la Transformacion                                   |
++-----------------------------------+----------------------------------------------------------------+
+| Regla 1: Codigo Muerto (Saltos)   | Tupla: acumulado = 9999                                        |
+|                                   | -> Eliminada tras 'goto L_APLICAR_DESCUENTO' (inaccesible a... |
++-----------------------------------+----------------------------------------------------------------+
+| Regla 3: Calculo Repetido         | Tupla: t2 = precioBase * cantidad                              |
+|                                   | -> Reutiliza 't1' para 'precioBase * cantidad' y elimina 't2'  |
++-----------------------------------+----------------------------------------------------------------+
+| Regla 4: Asignacion Innecesaria   | Tupla: bono = 100                                              |
+|                                   | -> Eliminada porque 'bono' es sobrescrita en 'bono = 30' si... |
++-----------------------------------+----------------------------------------------------------------+
+| Regla 2: Variable No Utilizada    | Tupla: variableSinUso = 404                                    |
+|                                   | -> Eliminada porque la variable 'variableSinUso' nunca es l... |
++-----------------------------------+----------------------------------------------------------------+
+| Regla 2: Variable No Utilizada    | Tupla: subtotalRepetido = t1                                   |
+|                                   | -> Eliminada porque la variable 'subtotalRepetido' nunca es... |
++-----------------------------------+----------------------------------------------------------------+
+
++------------------------------------------------------------------------------+
+| CODIGO INTERMEDIO OPTIMIZADO (DESPUES DE OPTIMIZAR)                          |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion TAC (Tupla)      | Descripcion / Comentario               |
++------+------------------------------+----------------------------------------+
+|   1  | precioBase = 25              | Asigna el valor 25 a precioBase        |
+|   2  | cantidad = 4                 | Asigna el valor 4 a cantidad           |
+|   3  | descuento = 15               | Asigna el valor 15 a descuento         |
+|   4  | t1 = precioBase * cantidad   | t1 es una etiqueta temporal para la... |
+|   5  | subtotal = t1                | Asigna el valor t1 a subtotal          |
+|   6  | bono = 30                    | Asigna el valor de 30 a bono           |
+|   7  | t3 = subtotal + bono         | t3 es una etiqueta temporal para la... |
+|   8  | acumulado = t3               | Asigna el valor t3 a acumulado         |
+|   9  | goto L_APLICAR_DESCUENTO     | Salto incondicional a la etiqueta L... |
+|  10  | L_APLICAR_DESCUENTO:         | Declaracion de la etiqueta L_APLICA... |
+|  11  | result = 0                   | Asigna el valor 0 a result             |
+|  12  | t4 = acumulado > 100         | t4 es una etiqueta temporal para la... |
+|  13  | if t4 goto L1                | Si t4 es verdadero, salta a la etiq... |
+|  14  | result = acumulado           | Asigna el valor de acumulado a result  |
+|  15  | goto L2                      | Salta a la etiqueta L2 despues del ... |
+|  16  | L1:                          | Etiqueta L1 para el bloque if          |
+|  17  | t5 = acumulado - descuento   | t5 es una etiqueta temporal para la... |
+|  18  | result = t5                  | Asigna el valor de t5 a result         |
+|  19  | L2:                          | Etiqueta L2 marca el final de la es... |
++------+------------------------------+----------------------------------------+
+  [METRICAS DE OPTIMIZACION]: Instrucciones originales: 24 | Instrucciones optimizadas: 19 | Reduccion: 5 tupla(s) (20.8%)
+
+[FASE 6] GENERACION DE CODIGO MAQUINA, DIRECCIONAMIENTO Y EJECUCION EN CPU:
+
++------------------------------------------------------------------------------+
+| 1.1. CODIGO INTERMEDIO DE ENTRADA (3 DIRECCIONES - TAC)                      |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion Intermedia       | Descripcion                            |
++------+------------------------------+----------------------------------------+
+|   1  | precioBase = 25              | Asigna el valor 25 a precioBase        |
+|   2  | cantidad = 4                 | Asigna el valor 4 a cantidad           |
+|   3  | descuento = 15               | Asigna el valor 15 a descuento         |
+|   4  | t1 = precioBase * cantidad   | t1 es una etiqueta temporal para la... |
+|   5  | subtotal = t1                | Asigna el valor t1 a subtotal          |
+|   6  | bono = 30                    | Asigna el valor de 30 a bono           |
+|   7  | t3 = subtotal + bono         | t3 es una etiqueta temporal para la... |
+|   8  | acumulado = t3               | Asigna el valor t3 a acumulado         |
+|   9  | goto L_APLICAR_DESCUENTO     | Salto incondicional a la etiqueta L... |
+|  10  | L_APLICAR_DESCUENTO:         | Declaracion de la etiqueta L_APLICA... |
+|  11  | result = 0                   | Asigna el valor 0 a result             |
+|  12  | t4 = acumulado > 100         | t4 es una etiqueta temporal para la... |
+|  13  | if t4 goto L1                | Si t4 es verdadero, salta a la etiq... |
+|  14  | result = acumulado           | Asigna el valor de acumulado a result  |
+|  15  | goto L2                      | Salta a la etiqueta L2 despues del ... |
+|  16  | L1:                          | Etiqueta L1 para el bloque if          |
+|  17  | t5 = acumulado - descuento   | t5 es una etiqueta temporal para la... |
+|  18  | result = t5                  | Asigna el valor de t5 a result         |
+|  19  | L2:                          | Etiqueta L2 marca el final de la es... |
++------+------------------------------+----------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.1. TRADUCCION A CODIGO MAQUINA (MAPEO DE INSTRUCCIONES DEL PROCESADOR)           |
++------+------------------------------+----------------------------------------------+
+| No.  | Instruccion de Maquina (ASM) | Comentario / Accion en Procesador            |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 25                  | # Carguen el valor de 25 en el registro R1   |
+|   2  | STORE precioBase, R1         | # Almacenen el resultado en la variable p... |
+|   3  | LOAD R1, 4                   | # Carguen el valor de 4 en el registro R1    |
+|   4  | STORE cantidad, R1           | # Almacenen el resultado en la variable c... |
+|   5  | LOAD R1, 15                  | # Carguen el valor de 15 en el registro R1   |
+|   6  | STORE descuento, R1          | # Almacenen el resultado en la variable d... |
+|   7  | LOAD R1, precioBase          | # Carguen el valor de precioBase en el re... |
+|   8  | MUL R1, cantidad             | # Multipliquen el valor en R1 por cantidad   |
+|   9  | STORE subtotal, R1           | # Almacenen el resultado en la variable s... |
+|  10  | LOAD R1, 30                  | # Carguen el valor de 30 en el registro R1   |
+|  11  | STORE bono, R1               | # Almacenen el resultado en la variable bono |
+|  12  | ADD R1, subtotal             | # Sumen el valor de subtotal al registro R1  |
+|  13  | STORE acumulado, R1          | # Almacenen el resultado en la variable a... |
+|  14  | JMP L_APLICAR_DESCUENTO      | # Salto incondicional a L_APLICAR_DESCUENTO  |
+|  15  | LOAD R1, 0                   | # Carguen el valor de 0 en el registro R1    |
+|  16  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  17  | LOAD R1, acumulado           | # Carguen el valor de acumulado en el reg... |
+|  18  | CMP R1, 100                  | # Comparen el valor en R1 (>) con 100        |
+|  19  | JNZ L1                       | # Si R1 es verdadero, salten a L1            |
+|  20  | LOAD R1, acumulado           | # Carguen el valor de acumulado en el reg... |
+|  21  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  22  | JMP L2                       | # Salto incondicional a L2                   |
+|  23  | LOAD R1, acumulado           | # Carguen el valor de acumulado en el reg... |
+|  24  | SUB R1, descuento            | # Resten el valor de descuento al registr... |
+|  25  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  26  | NOP                          | # Fin de bloque etiquetado                   |
++------+------------------------------+----------------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.2. CODIGO MAQUINA BASE (ANTES DE OPTIMIZAR INSTRUCCIONES DE MAQUINA)             |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 25                  | # Carguen el valor de 25 en el registro R1   |
+|   2  | STORE precioBase, R1         | # Almacenen el resultado en la variable p... |
+|   3  | LOAD R1, 4                   | # Carguen el valor de 4 en el registro R1    |
+|   4  | STORE cantidad, R1           | # Almacenen el resultado en la variable c... |
+|   5  | LOAD R1, 15                  | # Carguen el valor de 15 en el registro R1   |
+|   6  | STORE descuento, R1          | # Almacenen el resultado en la variable d... |
+|   7  | LOAD R1, precioBase          | # Carguen el valor de precioBase en el re... |
+|   8  | MUL R1, cantidad             | # Multipliquen el valor en R1 por cantidad   |
+|   9  | STORE t1, R1                 | # Almacenen el resultado temporal en t1      |
+|  10  | LOAD R1, t1                  | # Carguen el valor de t1 en el registro R1   |
+|  11  | STORE subtotal, R1           | # Almacenen el resultado en la variable s... |
+|  12  | LOAD R1, 30                  | # Carguen el valor de 30 en el registro R1   |
+|  13  | STORE bono, R1               | # Almacenen el resultado en la variable bono |
+|  14  | LOAD R1, subtotal            | # Carguen el valor de subtotal en el regi... |
+|  15  | ADD R1, bono                 | # Sumen el valor de bono al registro R1      |
+|  16  | STORE t3, R1                 | # Almacenen el resultado temporal en t3      |
+|  17  | LOAD R1, t3                  | # Carguen el valor de t3 en el registro R1   |
+|  18  | STORE acumulado, R1          | # Almacenen el resultado en la variable a... |
+|  19  | JMP L_APLICAR_DESCUENTO      | # Salto incondicional a L_APLICAR_DESCUENTO  |
+|  20  | LOAD R1, 0                   | # Carguen el valor de 0 en el registro R1    |
+|  21  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  22  | LOAD R1, acumulado           | # Carguen el valor de acumulado en el reg... |
+|  23  | CMP R1, 100                  | # Comparen el valor en R1 (>) con 100        |
+|  24  | STORE t4, R1                 | # Almacenen el resultado temporal en t4      |
+|  25  | LOAD R1, t4                  | # Carguen condicion t4 en R1                 |
+|  26  | JNZ L1                       | # Si R1 es verdadero, salten a L1            |
+|  27  | LOAD R1, acumulado           | # Carguen el valor de acumulado en el reg... |
+|  28  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  29  | JMP L2                       | # Salto incondicional a L2                   |
+|  30  | LOAD R1, acumulado           | # Carguen el valor de acumulado en el reg... |
+|  31  | SUB R1, descuento            | # Resten el valor de descuento al registr... |
+|  32  | STORE t5, R1                 | # Almacenen el resultado temporal en t5      |
+|  33  | LOAD R1, t5                  | # Carguen el valor de t5 en el registro R1   |
+|  34  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  35  | NOP                          | # Fin de bloque etiquetado                   |
++------+------------------------------+----------------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| BITACORA DE OPTIMIZACION DE INSTRUCCIONES DE MAQUINA                                               |
++-------------------------------------+--------------------------------------------------------------+
+| Regla de Optimizacion               | Transformacion Aplicada                                      |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M1: Retencion en Registro R1  | Instruccion(es): STORE t1, R1  +  LOAD R1, t1                |
+|                                     | -> Eliminados STORE/LOAD redundantes del temporal 't1' (v... |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M1: Retencion en Registro R1  | Instruccion(es): STORE t3, R1  +  LOAD R1, t3                |
+|                                     | -> Eliminados STORE/LOAD redundantes del temporal 't3' (v... |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M1: Retencion en Registro R1  | Instruccion(es): STORE t4, R1  +  LOAD R1, t4                |
+|                                     | -> Eliminados STORE/LOAD redundantes del temporal 't4' (v... |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M1: Retencion en Registro R1  | Instruccion(es): STORE t5, R1  +  LOAD R1, t5                |
+|                                     | -> Eliminados STORE/LOAD redundantes del temporal 't5' (v... |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M4: Salto Contiguo Innecesario | Instruccion(es): JMP L_APLICAR_DESCUENTO                     |
+|                                     | -> Eliminado salto hacia 'L_APLICAR_DESCUENTO' por ser la... |
++-------------------------------------+--------------------------------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.2. CODIGO MAQUINA OPTIMIZADO (DESPUES DE OPTIMIZAR INSTRUCCIONES)                |
++------+------------------------------+----------------------------------------------+
+| No.  | Instruccion Optimizada       | Comentario / Accion en Procesador            |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 25                  | # Carguen el valor de 25 en el registro R1   |
+|   2  | STORE precioBase, R1         | # Almacenen el resultado en la variable p... |
+|   3  | LOAD R1, 4                   | # Carguen el valor de 4 en el registro R1    |
+|   4  | STORE cantidad, R1           | # Almacenen el resultado en la variable c... |
+|   5  | LOAD R1, 15                  | # Carguen el valor de 15 en el registro R1   |
+|   6  | STORE descuento, R1          | # Almacenen el resultado en la variable d... |
+|   7  | LOAD R1, precioBase          | # Carguen el valor de precioBase en el re... |
+|   8  | MUL R1, cantidad             | # Multipliquen el valor en R1 por cantidad   |
+|   9  | STORE subtotal, R1           | # Almacenen el resultado en la variable s... |
+|  10  | LOAD R1, 30                  | # Carguen el valor de 30 en el registro R1   |
+|  11  | STORE bono, R1               | # Almacenen el resultado en la variable bono |
+|  12  | LOAD R1, subtotal            | # Carguen el valor de subtotal en el regi... |
+|  13  | ADD R1, bono                 | # Sumen el valor de bono al registro R1      |
+|  14  | STORE acumulado, R1          | # Almacenen el resultado en la variable a... |
+|  15  | LOAD R1, 0                   | # Carguen el valor de 0 en el registro R1    |
+|  16  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  17  | LOAD R1, acumulado           | # Carguen el valor de acumulado en el reg... |
+|  18  | CMP R1, 100                  | # Comparen el valor en R1 (>) con 100        |
+|  19  | JNZ L1                       | # Si R1 es verdadero, salten a L1            |
+|  20  | LOAD R1, acumulado           | # Carguen el valor de acumulado en el reg... |
+|  21  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  22  | JMP L2                       | # Salto incondicional a L2                   |
+|  23  | LOAD R1, acumulado           | # Carguen el valor de acumulado en el reg... |
+|  24  | SUB R1, descuento            | # Resten el valor de descuento al registr... |
+|  25  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  26  | NOP                          | # Fin de bloque etiquetado                   |
++------+------------------------------+----------------------------------------------+
+  [METRICAS DE CODIGO MAQUINA]: Instrucciones base: 35 | Instrucciones optimizadas: 26 | Reduccion: 9 instruccion(es) (25.7%)
+
++----------------------------------------------------------------------------------------------------+
+| 2.1. ASIGNACION DE DIRECCIONES DE MEMORIA AL CODIGO MAQUINA                                        |
++------------+------------+----------------------------+---------------------------------------------+
+| Direccion  | Codigo Hex | Instruccion Direccionada   | Comentario                                  |
++------------+------------+----------------------------+---------------------------------------------+
+| 0x1000:    | 0x01110019 | LOAD R1, 25                | # Carguen el valor de 25 en el registro R1  |
+| 0x1004:    | 0x02102000 | STORE 0x2000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1008:    | 0x01110004 | LOAD R1, 4                 | # Carguen el valor de 4 en el registro R1   |
+| 0x100C:    | 0x02102004 | STORE 0x2004, R1           | # Almacenen el resultado en la variable ... |
+| 0x1010:    | 0x0111000F | LOAD R1, 15                | # Carguen el valor de 15 en el registro R1  |
+| 0x1014:    | 0x02102008 | STORE 0x2008, R1           | # Almacenen el resultado en la variable ... |
+| 0x1018:    | 0x01102000 | LOAD R1, 0x2000            | # Carguen el valor de precioBase en el r... |
+| 0x101C:    | 0x12102004 | MUL R1, 0x2004             | # Multipliquen el valor en R1 por cantidad  |
+| 0x1020:    | 0x0210200C | STORE 0x200C, R1           | # Almacenen el resultado en la variable ... |
+| 0x1024:    | 0x0111001E | LOAD R1, 30                | # Carguen el valor de 30 en el registro R1  |
+| 0x1028:    | 0x02102010 | STORE 0x2010, R1           | # Almacenen el resultado en la variable ... |
+| 0x102C:    | 0x0110200C | LOAD R1, 0x200C            | # Carguen el valor de subtotal en el reg... |
+| 0x1030:    | 0x10102010 | ADD R1, 0x2010             | # Sumen el valor de bono al registro R1     |
+| 0x1034:    | 0x02102014 | STORE 0x2014, R1           | # Almacenen el resultado en la variable ... |
+| 0x1038:    | 0x01110000 | LOAD R1, 0                 | # [L_APLICAR_DESCUENTO] Carguen el valor... |
+| 0x103C:    | 0x02103000 | STORE 0x3000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1040:    | 0x01102014 | LOAD R1, 0x2014            | # Carguen el valor de acumulado en el re... |
+| 0x1044:    | 0x20110064 | CMP R1, 100                | # Comparen el valor en R1 (>) con 100       |
+| 0x1048:    | 0x32101058 | JNZ 0x1058                 | # Si R1 es verdadero, salten a L1           |
+| 0x104C:    | 0x01102014 | LOAD R1, 0x2014            | # Carguen el valor de acumulado en el re... |
+| 0x1050:    | 0x02103000 | STORE 0x3000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1054:    | 0x30101064 | JMP 0x1064                 | # Salto incondicional a L2                  |
+| 0x1058:    | 0x01102014 | LOAD R1, 0x2014            | # [L1] Carguen el valor de acumulado en ... |
+| 0x105C:    | 0x11102008 | SUB R1, 0x2008             | # Resten el valor de descuento al regist... |
+| 0x1060:    | 0x02103000 | STORE 0x3000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1064:    | 0x90100000 | NOP                        | # [L2] Fin de bloque etiquetado             |
++------------+------------+----------------------------+---------------------------------------------+
+
++--------------------------------------------------------------+
+| 2.2. TABLA DE SIMBOLOS DE DIRECCIONES DE MEMORIA             |
++------------------+-------------+------------+----------------+
+| Simbolo          | Direccion   | Segmento   | Categoria      |
++------------------+-------------+------------+----------------+
+| precioBase       | 0x2000      | .data      | Variable       |
+| cantidad         | 0x2004      | .data      | Variable       |
+| descuento        | 0x2008      | .data      | Variable       |
+| subtotal         | 0x200C      | .data      | Variable       |
+| bono             | 0x2010      | .data      | Variable       |
+| acumulado        | 0x2014      | .data      | Variable       |
+| result           | 0x3000      | .result    | Resultado      |
+| L_APLICAR_DESCUENTO | 0x1038      | .text      | Etiqueta       |
+| L1               | 0x1058      | .text      | Etiqueta       |
+| L2               | 0x1064      | .text      | Etiqueta       |
++------------------+-------------+------------+----------------+
+
++----------------------------------------------------------------------------------------------------+
+| 3.1. CREACION DE ARCHIVO EJECUTABLE Y 3.2. CONFIGURACION DEL ENTORNO DE EJECUCION                  |
++----------------------------------------------------------------------------------------------------+
+| [CABECERA DEL EJECUTABLE]                                                                          |
+|   Archivo Generado : ejecutable_maestro_integral.rpe                                               |
+|   Magic Number     : 7F 52 50 45 (RPE - RigoPapu Executable)                                       |
+|   Arquitectura     : RigoPapu-32 RISC Processor (32-bit)                                           |
+|   Mapa de Memoria  : Entry Point: 0x1000 | .text: 0x1000 (104 B) | .data: 0x2000 (28 B) | .result: 0x3000 |
+| [CONFIGURACION DEL ENTORNO DE EJECUCION]                                                           |
+|   Permisos .text   : r-x (Lectura y Ejecucion)                                                     |
+|   Permisos .data   : rw- (Lectura y Escritura)                                                     |
+|   Libreria Cargada : librigocore_runtime.rlib (Gestion de registros y ALU de 32 bits)              |
+|   Libreria Cargada : libmem_Win32.rlib        (Asignacion de segmentos 0x1000, 0x2000, 0x3000)     |
+|   Libreria Cargada : libio_console.rlib       (Entrada/Salida estandar del sistema objetivo)       |
++----------------------------------------------------------------------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| 3.3. TRAZA DE EJECUCION EN EL PROCESADOR OBJETIVO (CICLO FETCH - DECODE - EXECUTE)                 |
++-------+----------+----------------------------+-------------+--------------------------------------+
+| Ciclo | PC       | Instruccion Ejecutada      | Registro R1 | Efecto en Registros / Memoria RAM    |
++-------+----------+----------------------------+-------------+--------------------------------------+
+|    1  | 0x1000   | LOAD R1, 25                |          25 | R1 <- 25 (25)                        |
+|    2  | 0x1004   | STORE 0x2000, R1           |          25 | [0x2000 (precioBase)] <- 25          |
+|    3  | 0x1008   | LOAD R1, 4                 |           4 | R1 <- 4 (4)                          |
+|    4  | 0x100C   | STORE 0x2004, R1           |           4 | [0x2004 (cantidad)] <- 4             |
+|    5  | 0x1010   | LOAD R1, 15                |          15 | R1 <- 15 (15)                        |
+|    6  | 0x1014   | STORE 0x2008, R1           |          15 | [0x2008 (descuento)] <- 15           |
+|    7  | 0x1018   | LOAD R1, 0x2000            |          25 | R1 <- 25 (precioBase)                |
+|    8  | 0x101C   | MUL R1, 0x2004             |         100 | R1 <- R1 * 4 = 100                   |
+|    9  | 0x1020   | STORE 0x200C, R1           |         100 | [0x200C (subtotal)] <- 100           |
+|   10  | 0x1024   | LOAD R1, 30                |          30 | R1 <- 30 (30)                        |
+|   11  | 0x1028   | STORE 0x2010, R1           |          30 | [0x2010 (bono)] <- 30                |
+|   12  | 0x102C   | LOAD R1, 0x200C            |         100 | R1 <- 100 (subtotal)                 |
+|   13  | 0x1030   | ADD R1, 0x2010             |         130 | R1 <- R1 + 30 = 130                  |
+|   14  | 0x1034   | STORE 0x2014, R1           |         130 | [0x2014 (acumulado)] <- 130          |
+|   15  | 0x1038   | LOAD R1, 0                 |           0 | R1 <- 0 (0)                          |
+|   16  | 0x103C   | STORE 0x3000, R1           |           0 | [0x3000 (result)] <- 0               |
+|   17  | 0x1040   | LOAD R1, 0x2014            |         130 | R1 <- 130 (acumulado)                |
+|   18  | 0x1044   | CMP R1, 100                |           1 | CMP (> 100) -> R1 = 1                |
+|   19  | 0x1048   | JNZ 0x1058                 |           1 | Salto tomado -> 0x1058               |
+|   20  | 0x1058   | LOAD R1, 0x2014            |         130 | R1 <- 130 (acumulado)                |
+|   21  | 0x105C   | SUB R1, 0x2008             |         115 | R1 <- R1 - 15 = 115                  |
+|   22  | 0x1060   | STORE 0x3000, R1           |         115 | [0x3000 (result)] <- 115             |
+|   23  | 0x1064   | NOP                        |         115 | --                                   |
++-------+----------+----------------------------+-------------+--------------------------------------+
+  [ESTADO FINAL DE MEMORIA TRAS LA EJECUCION]:
+    -> [0x2000] precioBase   = 25 (Variable)
+    -> [0x2004] cantidad     = 4 (Variable)
+    -> [0x2008] descuento    = 15 (Variable)
+    -> [0x200C] subtotal     = 100 (Variable)
+    -> [0x2010] bono         = 30 (Variable)
+    -> [0x2014] acumulado    = 130 (Variable)
+    -> [0x3000] result       = 115 (Resultado)
+
++--------------------------------------------------------------------------------------+
+| RESUMEN INTEGRAL DE COMPILACION (TODAS LAS FASES COMPLETADAS)                        |
++------------------------------------+-------------------------------------------------+
+| Fase del Compilador                | Estado y Resultado                              |
++------------------------------------+-------------------------------------------------+
+| 1. Analisis Lexico                 | [OK] 85 tokens reconocidos (0 errores)          |
+| 2. Analisis Sintactico y Semantico | [OK] 9 simbolo(s) validados en Tabla            |
+| 3. Codigo Intermedio (TAC)         | [OK] 24 tuplas de 3 direcciones generadas       |
+| 4. Optimizacion de Codigo (TAC)    | [OK] 24 -> 19 tuplas (5 optimizaciones)         |
+| 5. Codigo Maquina y Direcciones    | [OK] 26 instrucciones RISC direccionadas        |
+| 6. Archivo Ejecutable y CPU        | [OK] Generado y ejecutado: ejecutable_maestro_integral.rpe |
++------------------------------------+-------------------------------------------------+
+
+================================================================================
+  CASO 1: ESTRUCTURA CONDICIONAL IF - ELSE (FLUJO COMPLETO)
+================================================================================
+
+[FASE 1] CODIGO FUENTE DE ENTRADA:
++------+------------------------------------------------------------------------+
+| Lin. | Codigo Fuente C++                                                      |
++------+------------------------------------------------------------------------+
+|    1 | // Caso 1: Estructura Condicional if-else y Operadores Relacionales    |
+|    2 | int temperatura = 35;                                                  |
+|    3 | int umbral = 25;                                                       |
+|    4 | int result = 0;                                                        |
+|    5 |                                                                        |
+|    6 | if (temperatura >= umbral) {                                           |
+|    7 |     result = temperatura * 2;                                          |
+|    8 | } else {                                                               |
+|    9 |     result = temperatura + 10;                                         |
+|   10 | }                                                                      |
++------+------------------------------------------------------------------------+
+
+[FASE 2] ANALISIS LEXICO ( ESCANER DE TOKENS ):
+
++------------------------------------------------------------------------------+
+| TABLA DE TOKENS GENERADOS POR EL ANALIZADOR LEXICO                           |
++------+--------+---------+--------------------------+-------------------------+
+| No.  | Linea  | Columna | Tipo de Token            | Lexema / Valor          |
++------+--------+---------+--------------------------+-------------------------+
+|   1  |      2 |       1 | PALABRA_CLAVE            | int                     |
+|   2  |      2 |       5 | IDENTIFICADOR            | temperatura             |
+|   3  |      2 |      17 | OPERADOR_ASIGNACION      | =                       |
+|   4  |      2 |      19 | ENTERO                   | 35                      |
+|   5  |      2 |      21 | SIMBOLO                  | ;                       |
+|   6  |      3 |       1 | PALABRA_CLAVE            | int                     |
+|   7  |      3 |       5 | IDENTIFICADOR            | umbral                  |
+|   8  |      3 |      12 | OPERADOR_ASIGNACION      | =                       |
+|   9  |      3 |      14 | ENTERO                   | 25                      |
+|  10  |      3 |      16 | SIMBOLO                  | ;                       |
+|  11  |      4 |       1 | PALABRA_CLAVE            | int                     |
+|  12  |      4 |       5 | IDENTIFICADOR            | result                  |
+|  13  |      4 |      12 | OPERADOR_ASIGNACION      | =                       |
+|  14  |      4 |      14 | ENTERO                   | 0                       |
+|  15  |      4 |      15 | SIMBOLO                  | ;                       |
+|  16  |      6 |       1 | PALABRA_CLAVE            | if                      |
+|  17  |      6 |       4 | SIMBOLO                  | (                       |
+|  18  |      6 |       5 | IDENTIFICADOR            | temperatura             |
+|  19  |      6 |      17 | OPERADOR_RELACIONAL      | >=                      |
+|  20  |      6 |      20 | IDENTIFICADOR            | umbral                  |
+|  21  |      6 |      26 | SIMBOLO                  | )                       |
+|  22  |      6 |      28 | SIMBOLO                  | {                       |
+|  23  |      7 |       5 | IDENTIFICADOR            | result                  |
+|  24  |      7 |      12 | OPERADOR_ASIGNACION      | =                       |
+|  25  |      7 |      14 | IDENTIFICADOR            | temperatura             |
+|  26  |      7 |      26 | OPERADOR_ARITMETICO      | *                       |
+|  27  |      7 |      28 | ENTERO                   | 2                       |
+|  28  |      7 |      29 | SIMBOLO                  | ;                       |
+|  29  |      8 |       1 | SIMBOLO                  | }                       |
+|  30  |      8 |       3 | PALABRA_CLAVE            | else                    |
+|  31  |      8 |       8 | SIMBOLO                  | {                       |
+|  32  |      9 |       5 | IDENTIFICADOR            | result                  |
+|  33  |      9 |      12 | OPERADOR_ASIGNACION      | =                       |
+|  34  |      9 |      14 | IDENTIFICADOR            | temperatura             |
+|  35  |      9 |      26 | OPERADOR_ARITMETICO      | +                       |
+|  36  |      9 |      28 | ENTERO                   | 10                      |
+|  37  |      9 |      30 | SIMBOLO                  | ;                       |
+|  38  |     10 |       1 | SIMBOLO                  | }                       |
++------+--------+---------+--------------------------+-------------------------+
+  [+] Total de tokens reconocidos: 38
+  [+] Fase Lexica exitosa: 0 errores lexicos (38 tokens validos).
+
+[FASE 3] ANALISIS SINTACTICO, SEMANTICO Y TABLA DE SIMBOLOS:
+
++--------------------------------------------------------------------------------------+
+| TABLA DE SIMBOLOS SEMANTICA (VARIABLES, OBJETOS, CLASES Y METODOS)                   |
++------+----------------------+--------------+------------+-------+-------+------------+
+| No.  | Identificador        | Tipo de Dato | Alcance    | Linea | Col.  | Clase/Ref  |
++------+----------------------+--------------+------------+-------+-------+------------+
+|   1  | temperatura          | int          | global     |     2 |     5 | --         |
+|   2  | umbral               | int          | global     |     3 |     5 | --         |
+|   3  | result               | int          | global     |     4 |     5 | --         |
++------+----------------------+--------------+------------+-------+-------+------------+
+  [+] Fase Sintactica y Semantica exitosa: 0 errores detectados.
+
+[FASE 4 Y 5] GENERACION Y OPTIMIZACION DE CODIGO INTERMEDIO (3 DIRECCIONES - TAC):
+
++------------------------------------------------------------------------------+
+| CODIGO INTERMEDIO ORIGINAL (ANTES DE OPTIMIZAR)                              |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion TAC (Tupla)      | Descripcion / Comentario               |
++------+------------------------------+----------------------------------------+
+|   1  | temperatura = 35             | Asigna el valor 35 a temperatura       |
+|   2  | umbral = 25                  | Asigna el valor 25 a umbral            |
+|   3  | result = 0                   | Asigna el valor 0 a result             |
+|   4  | t1 = temperatura >= umbral   | t1 es una etiqueta temporal para la... |
+|   5  | if t1 goto L1                | Si t1 es verdadero, salta a la etiq... |
+|   6  | t3 = temperatura + 10        | t3 es una etiqueta temporal para la... |
+|   7  | result = t3                  | Asigna el valor de t3 a result         |
+|   8  | goto L2                      | Salta a la etiqueta L2 despues del ... |
+|   9  | L1:                          | Etiqueta L1 para el bloque if          |
+|  10  | t2 = temperatura * 2         | t2 es una etiqueta temporal para la... |
+|  11  | result = t2                  | Asigna el valor de t2 a result         |
+|  12  | L2:                          | Etiqueta L2 marca el final de la es... |
++------+------------------------------+----------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| BITACORA DE REGLAS DE OPTIMIZACION APLICADAS                                                       |
++-----------------------------------+----------------------------------------------------------------+
+| Regla Aplicada                    | Detalle de la Transformacion                                   |
++-----------------------------------+----------------------------------------------------------------+
+| (Ninguna regla activada)          | El codigo ya se encuentra optimizado                           |
++-----------------------------------+----------------------------------------------------------------+
+
++------------------------------------------------------------------------------+
+| CODIGO INTERMEDIO OPTIMIZADO (DESPUES DE OPTIMIZAR)                          |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion TAC (Tupla)      | Descripcion / Comentario               |
++------+------------------------------+----------------------------------------+
+|   1  | temperatura = 35             | Asigna el valor 35 a temperatura       |
+|   2  | umbral = 25                  | Asigna el valor 25 a umbral            |
+|   3  | result = 0                   | Asigna el valor 0 a result             |
+|   4  | t1 = temperatura >= umbral   | t1 es una etiqueta temporal para la... |
+|   5  | if t1 goto L1                | Si t1 es verdadero, salta a la etiq... |
+|   6  | t3 = temperatura + 10        | t3 es una etiqueta temporal para la... |
+|   7  | result = t3                  | Asigna el valor de t3 a result         |
+|   8  | goto L2                      | Salta a la etiqueta L2 despues del ... |
+|   9  | L1:                          | Etiqueta L1 para el bloque if          |
+|  10  | t2 = temperatura * 2         | t2 es una etiqueta temporal para la... |
+|  11  | result = t2                  | Asigna el valor de t2 a result         |
+|  12  | L2:                          | Etiqueta L2 marca el final de la es... |
++------+------------------------------+----------------------------------------+
+  [METRICAS DE OPTIMIZACION]: Instrucciones originales: 12 | Instrucciones optimizadas: 12 | Reduccion: 0 tupla(s) (0.0%)
+
+[FASE 6] GENERACION DE CODIGO MAQUINA, DIRECCIONAMIENTO Y EJECUCION EN CPU:
+
++------------------------------------------------------------------------------+
+| 1.1. CODIGO INTERMEDIO DE ENTRADA (3 DIRECCIONES - TAC)                      |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion Intermedia       | Descripcion                            |
++------+------------------------------+----------------------------------------+
+|   1  | temperatura = 35             | Asigna el valor 35 a temperatura       |
+|   2  | umbral = 25                  | Asigna el valor 25 a umbral            |
+|   3  | result = 0                   | Asigna el valor 0 a result             |
+|   4  | t1 = temperatura >= umbral   | t1 es una etiqueta temporal para la... |
+|   5  | if t1 goto L1                | Si t1 es verdadero, salta a la etiq... |
+|   6  | t3 = temperatura + 10        | t3 es una etiqueta temporal para la... |
+|   7  | result = t3                  | Asigna el valor de t3 a result         |
+|   8  | goto L2                      | Salta a la etiqueta L2 despues del ... |
+|   9  | L1:                          | Etiqueta L1 para el bloque if          |
+|  10  | t2 = temperatura * 2         | t2 es una etiqueta temporal para la... |
+|  11  | result = t2                  | Asigna el valor de t2 a result         |
+|  12  | L2:                          | Etiqueta L2 marca el final de la es... |
++------+------------------------------+----------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.1. TRADUCCION A CODIGO MAQUINA (MAPEO DE INSTRUCCIONES DEL PROCESADOR)           |
++------+------------------------------+----------------------------------------------+
+| No.  | Instruccion de Maquina (ASM) | Comentario / Accion en Procesador            |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 35                  | # Carguen el valor de 35 en el registro R1   |
+|   2  | STORE temperatura, R1        | # Almacenen el resultado en la variable t... |
+|   3  | LOAD R1, 25                  | # Carguen el valor de 25 en el registro R1   |
+|   4  | STORE umbral, R1             | # Almacenen el resultado en la variable u... |
+|   5  | LOAD R1, 0                   | # Carguen el valor de 0 en el registro R1    |
+|   6  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|   7  | LOAD R1, temperatura         | # Carguen el valor de temperatura en el r... |
+|   8  | CMP R1, umbral               | # Comparen el valor en R1 (>=) con umbral    |
+|   9  | JNZ L1                       | # Si R1 es verdadero, salten a L1            |
+|  10  | LOAD R1, temperatura         | # Carguen el valor de temperatura en el r... |
+|  11  | ADD R1, 10                   | # Sumen el valor de 10 al registro R1        |
+|  12  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  13  | JMP L2                       | # Salto incondicional a L2                   |
+|  14  | LOAD R1, temperatura         | # Carguen el valor de temperatura en el r... |
+|  15  | MUL R1, 2                    | # Multipliquen el valor en R1 por 2          |
+|  16  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  17  | NOP                          | # Fin de bloque etiquetado                   |
++------+------------------------------+----------------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.2. CODIGO MAQUINA BASE (ANTES DE OPTIMIZAR INSTRUCCIONES DE MAQUINA)             |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 35                  | # Carguen el valor de 35 en el registro R1   |
+|   2  | STORE temperatura, R1        | # Almacenen el resultado en la variable t... |
+|   3  | LOAD R1, 25                  | # Carguen el valor de 25 en el registro R1   |
+|   4  | STORE umbral, R1             | # Almacenen el resultado en la variable u... |
+|   5  | LOAD R1, 0                   | # Carguen el valor de 0 en el registro R1    |
+|   6  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|   7  | LOAD R1, temperatura         | # Carguen el valor de temperatura en el r... |
+|   8  | CMP R1, umbral               | # Comparen el valor en R1 (>=) con umbral    |
+|   9  | STORE t1, R1                 | # Almacenen el resultado temporal en t1      |
+|  10  | LOAD R1, t1                  | # Carguen condicion t1 en R1                 |
+|  11  | JNZ L1                       | # Si R1 es verdadero, salten a L1            |
+|  12  | LOAD R1, temperatura         | # Carguen el valor de temperatura en el r... |
+|  13  | ADD R1, 10                   | # Sumen el valor de 10 al registro R1        |
+|  14  | STORE t3, R1                 | # Almacenen el resultado temporal en t3      |
+|  15  | LOAD R1, t3                  | # Carguen el valor de t3 en el registro R1   |
+|  16  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  17  | JMP L2                       | # Salto incondicional a L2                   |
+|  18  | LOAD R1, temperatura         | # Carguen el valor de temperatura en el r... |
+|  19  | MUL R1, 2                    | # Multipliquen el valor en R1 por 2          |
+|  20  | STORE t2, R1                 | # Almacenen el resultado temporal en t2      |
+|  21  | LOAD R1, t2                  | # Carguen el valor de t2 en el registro R1   |
+|  22  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  23  | NOP                          | # Fin de bloque etiquetado                   |
++------+------------------------------+----------------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| BITACORA DE OPTIMIZACION DE INSTRUCCIONES DE MAQUINA                                               |
++-------------------------------------+--------------------------------------------------------------+
+| Regla de Optimizacion               | Transformacion Aplicada                                      |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M1: Retencion en Registro R1  | Instruccion(es): STORE t1, R1  +  LOAD R1, t1                |
+|                                     | -> Eliminados STORE/LOAD redundantes del temporal 't1' (v... |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M1: Retencion en Registro R1  | Instruccion(es): STORE t3, R1  +  LOAD R1, t3                |
+|                                     | -> Eliminados STORE/LOAD redundantes del temporal 't3' (v... |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M1: Retencion en Registro R1  | Instruccion(es): STORE t2, R1  +  LOAD R1, t2                |
+|                                     | -> Eliminados STORE/LOAD redundantes del temporal 't2' (v... |
++-------------------------------------+--------------------------------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.2. CODIGO MAQUINA OPTIMIZADO (DESPUES DE OPTIMIZAR INSTRUCCIONES)                |
++------+------------------------------+----------------------------------------------+
+| No.  | Instruccion Optimizada       | Comentario / Accion en Procesador            |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 35                  | # Carguen el valor de 35 en el registro R1   |
+|   2  | STORE temperatura, R1        | # Almacenen el resultado en la variable t... |
+|   3  | LOAD R1, 25                  | # Carguen el valor de 25 en el registro R1   |
+|   4  | STORE umbral, R1             | # Almacenen el resultado en la variable u... |
+|   5  | LOAD R1, 0                   | # Carguen el valor de 0 en el registro R1    |
+|   6  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|   7  | LOAD R1, temperatura         | # Carguen el valor de temperatura en el r... |
+|   8  | CMP R1, umbral               | # Comparen el valor en R1 (>=) con umbral    |
+|   9  | JNZ L1                       | # Si R1 es verdadero, salten a L1            |
+|  10  | LOAD R1, temperatura         | # Carguen el valor de temperatura en el r... |
+|  11  | ADD R1, 10                   | # Sumen el valor de 10 al registro R1        |
+|  12  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  13  | JMP L2                       | # Salto incondicional a L2                   |
+|  14  | LOAD R1, temperatura         | # Carguen el valor de temperatura en el r... |
+|  15  | MUL R1, 2                    | # Multipliquen el valor en R1 por 2          |
+|  16  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  17  | NOP                          | # Fin de bloque etiquetado                   |
++------+------------------------------+----------------------------------------------+
+  [METRICAS DE CODIGO MAQUINA]: Instrucciones base: 23 | Instrucciones optimizadas: 17 | Reduccion: 6 instruccion(es) (26.1%)
+
++----------------------------------------------------------------------------------------------------+
+| 2.1. ASIGNACION DE DIRECCIONES DE MEMORIA AL CODIGO MAQUINA                                        |
++------------+------------+----------------------------+---------------------------------------------+
+| Direccion  | Codigo Hex | Instruccion Direccionada   | Comentario                                  |
++------------+------------+----------------------------+---------------------------------------------+
+| 0x1000:    | 0x01110023 | LOAD R1, 35                | # Carguen el valor de 35 en el registro R1  |
+| 0x1004:    | 0x02102000 | STORE 0x2000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1008:    | 0x01110019 | LOAD R1, 25                | # Carguen el valor de 25 en el registro R1  |
+| 0x100C:    | 0x02102004 | STORE 0x2004, R1           | # Almacenen el resultado en la variable ... |
+| 0x1010:    | 0x01110000 | LOAD R1, 0                 | # Carguen el valor de 0 en el registro R1   |
+| 0x1014:    | 0x02103000 | STORE 0x3000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1018:    | 0x01102000 | LOAD R1, 0x2000            | # Carguen el valor de temperatura en el ... |
+| 0x101C:    | 0x20102004 | CMP R1, 0x2004             | # Comparen el valor en R1 (>=) con umbral   |
+| 0x1020:    | 0x32101034 | JNZ 0x1034                 | # Si R1 es verdadero, salten a L1           |
+| 0x1024:    | 0x01102000 | LOAD R1, 0x2000            | # Carguen el valor de temperatura en el ... |
+| 0x1028:    | 0x1011000A | ADD R1, 10                 | # Sumen el valor de 10 al registro R1       |
+| 0x102C:    | 0x02103000 | STORE 0x3000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1030:    | 0x30101040 | JMP 0x1040                 | # Salto incondicional a L2                  |
+| 0x1034:    | 0x01102000 | LOAD R1, 0x2000            | # [L1] Carguen el valor de temperatura e... |
+| 0x1038:    | 0x12110002 | MUL R1, 2                  | # Multipliquen el valor en R1 por 2         |
+| 0x103C:    | 0x02103000 | STORE 0x3000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1040:    | 0x90100000 | NOP                        | # [L2] Fin de bloque etiquetado             |
++------------+------------+----------------------------+---------------------------------------------+
+
++--------------------------------------------------------------+
+| 2.2. TABLA DE SIMBOLOS DE DIRECCIONES DE MEMORIA             |
++------------------+-------------+------------+----------------+
+| Simbolo          | Direccion   | Segmento   | Categoria      |
++------------------+-------------+------------+----------------+
+| temperatura      | 0x2000      | .data      | Variable       |
+| umbral           | 0x2004      | .data      | Variable       |
+| result           | 0x3000      | .result    | Resultado      |
+| L1               | 0x1034      | .text      | Etiqueta       |
+| L2               | 0x1040      | .text      | Etiqueta       |
++------------------+-------------+------------+----------------+
+
++----------------------------------------------------------------------------------------------------+
+| 3.1. CREACION DE ARCHIVO EJECUTABLE Y 3.2. CONFIGURACION DEL ENTORNO DE EJECUCION                  |
++----------------------------------------------------------------------------------------------------+
+| [CABECERA DEL EJECUTABLE]                                                                          |
+|   Archivo Generado : ejecutable_if_else.rpe                                                        |
+|   Magic Number     : 7F 52 50 45 (RPE - RigoPapu Executable)                                       |
+|   Arquitectura     : RigoPapu-32 RISC Processor (32-bit)                                           |
+|   Mapa de Memoria  : Entry Point: 0x1000 | .text: 0x1000 (68 B) | .data: 0x2000 (12 B) | .result: 0x3000 |
+| [CONFIGURACION DEL ENTORNO DE EJECUCION]                                                           |
+|   Permisos .text   : r-x (Lectura y Ejecucion)                                                     |
+|   Permisos .data   : rw- (Lectura y Escritura)                                                     |
+|   Libreria Cargada : librigocore_runtime.rlib (Gestion de registros y ALU de 32 bits)              |
+|   Libreria Cargada : libmem_Win32.rlib        (Asignacion de segmentos 0x1000, 0x2000, 0x3000)     |
+|   Libreria Cargada : libio_console.rlib       (Entrada/Salida estandar del sistema objetivo)       |
++----------------------------------------------------------------------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| 3.3. TRAZA DE EJECUCION EN EL PROCESADOR OBJETIVO (CICLO FETCH - DECODE - EXECUTE)                 |
++-------+----------+----------------------------+-------------+--------------------------------------+
+| Ciclo | PC       | Instruccion Ejecutada      | Registro R1 | Efecto en Registros / Memoria RAM    |
++-------+----------+----------------------------+-------------+--------------------------------------+
+|    1  | 0x1000   | LOAD R1, 35                |          35 | R1 <- 35 (35)                        |
+|    2  | 0x1004   | STORE 0x2000, R1           |          35 | [0x2000 (temperatura)] <- 35         |
+|    3  | 0x1008   | LOAD R1, 25                |          25 | R1 <- 25 (25)                        |
+|    4  | 0x100C   | STORE 0x2004, R1           |          25 | [0x2004 (umbral)] <- 25              |
+|    5  | 0x1010   | LOAD R1, 0                 |           0 | R1 <- 0 (0)                          |
+|    6  | 0x1014   | STORE 0x3000, R1           |           0 | [0x3000 (result)] <- 0               |
+|    7  | 0x1018   | LOAD R1, 0x2000            |          35 | R1 <- 35 (temperatura)               |
+|    8  | 0x101C   | CMP R1, 0x2004             |           1 | CMP (>= 25) -> R1 = 1                |
+|    9  | 0x1020   | JNZ 0x1034                 |           1 | Salto tomado -> 0x1034               |
+|   10  | 0x1034   | LOAD R1, 0x2000            |          35 | R1 <- 35 (temperatura)               |
+|   11  | 0x1038   | MUL R1, 2                  |          70 | R1 <- R1 * 2 = 70                    |
+|   12  | 0x103C   | STORE 0x3000, R1           |          70 | [0x3000 (result)] <- 70              |
+|   13  | 0x1040   | NOP                        |          70 | --                                   |
++-------+----------+----------------------------+-------------+--------------------------------------+
+  [ESTADO FINAL DE MEMORIA TRAS LA EJECUCION]:
+    -> [0x2000] temperatura  = 35 (Variable)
+    -> [0x2004] umbral       = 25 (Variable)
+    -> [0x3000] result       = 70 (Resultado)
+
++--------------------------------------------------------------------------------------+
+| RESUMEN INTEGRAL DE COMPILACION (TODAS LAS FASES COMPLETADAS)                        |
++------------------------------------+-------------------------------------------------+
+| Fase del Compilador                | Estado y Resultado                              |
++------------------------------------+-------------------------------------------------+
+| 1. Analisis Lexico                 | [OK] 38 tokens reconocidos (0 errores)          |
+| 2. Analisis Sintactico y Semantico | [OK] 3 simbolo(s) validados en Tabla            |
+| 3. Codigo Intermedio (TAC)         | [OK] 12 tuplas de 3 direcciones generadas       |
+| 4. Optimizacion de Codigo (TAC)    | [OK] 12 -> 12 tuplas (0 optimizaciones)         |
+| 5. Codigo Maquina y Direcciones    | [OK] 17 instrucciones RISC direccionadas        |
+| 6. Archivo Ejecutable y CPU        | [OK] Generado y ejecutado: ejecutable_if_else.rpe |
++------------------------------------+-------------------------------------------------+
+
+================================================================================
+  CASO 2: ESTRUCTURA CICLICA WHILE EN PROCESADOR (FLUJO COMPLETO)
+================================================================================
+
+[FASE 1] CODIGO FUENTE DE ENTRADA:
++------+------------------------------------------------------------------------+
+| Lin. | Codigo Fuente C++                                                      |
++------+------------------------------------------------------------------------+
+|    1 | // Caso 2: Ciclo While con Acumulador Aritmetico                       |
+|    2 | int contador = 1;                                                      |
+|    3 | int limite = 4;                                                        |
+|    4 | int result = 0;                                                        |
+|    5 |                                                                        |
+|    6 | while (contador <= limite) {                                           |
+|    7 |     result = result + 10;                                              |
+|    8 |     contador = contador + 1;                                           |
+|    9 | }                                                                      |
++------+------------------------------------------------------------------------+
+
+[FASE 2] ANALISIS LEXICO ( ESCANER DE TOKENS ):
+
++------------------------------------------------------------------------------+
+| TABLA DE TOKENS GENERADOS POR EL ANALIZADOR LEXICO                           |
++------+--------+---------+--------------------------+-------------------------+
+| No.  | Linea  | Columna | Tipo de Token            | Lexema / Valor          |
++------+--------+---------+--------------------------+-------------------------+
+|   1  |      2 |       1 | PALABRA_CLAVE            | int                     |
+|   2  |      2 |       5 | IDENTIFICADOR            | contador                |
+|   3  |      2 |      14 | OPERADOR_ASIGNACION      | =                       |
+|   4  |      2 |      16 | ENTERO                   | 1                       |
+|   5  |      2 |      17 | SIMBOLO                  | ;                       |
+|   6  |      3 |       1 | PALABRA_CLAVE            | int                     |
+|   7  |      3 |       5 | IDENTIFICADOR            | limite                  |
+|   8  |      3 |      12 | OPERADOR_ASIGNACION      | =                       |
+|   9  |      3 |      14 | ENTERO                   | 4                       |
+|  10  |      3 |      15 | SIMBOLO                  | ;                       |
+|  11  |      4 |       1 | PALABRA_CLAVE            | int                     |
+|  12  |      4 |       5 | IDENTIFICADOR            | result                  |
+|  13  |      4 |      12 | OPERADOR_ASIGNACION      | =                       |
+|  14  |      4 |      14 | ENTERO                   | 0                       |
+|  15  |      4 |      15 | SIMBOLO                  | ;                       |
+|  16  |      6 |       1 | PALABRA_CLAVE            | while                   |
+|  17  |      6 |       7 | SIMBOLO                  | (                       |
+|  18  |      6 |       8 | IDENTIFICADOR            | contador                |
+|  19  |      6 |      17 | OPERADOR_RELACIONAL      | <=                      |
+|  20  |      6 |      20 | IDENTIFICADOR            | limite                  |
+|  21  |      6 |      26 | SIMBOLO                  | )                       |
+|  22  |      6 |      28 | SIMBOLO                  | {                       |
+|  23  |      7 |       5 | IDENTIFICADOR            | result                  |
+|  24  |      7 |      12 | OPERADOR_ASIGNACION      | =                       |
+|  25  |      7 |      14 | IDENTIFICADOR            | result                  |
+|  26  |      7 |      21 | OPERADOR_ARITMETICO      | +                       |
+|  27  |      7 |      23 | ENTERO                   | 10                      |
+|  28  |      7 |      25 | SIMBOLO                  | ;                       |
+|  29  |      8 |       5 | IDENTIFICADOR            | contador                |
+|  30  |      8 |      14 | OPERADOR_ASIGNACION      | =                       |
+|  31  |      8 |      16 | IDENTIFICADOR            | contador                |
+|  32  |      8 |      25 | OPERADOR_ARITMETICO      | +                       |
+|  33  |      8 |      27 | ENTERO                   | 1                       |
+|  34  |      8 |      28 | SIMBOLO                  | ;                       |
+|  35  |      9 |       1 | SIMBOLO                  | }                       |
++------+--------+---------+--------------------------+-------------------------+
+  [+] Total de tokens reconocidos: 35
+  [+] Fase Lexica exitosa: 0 errores lexicos (35 tokens validos).
+
+[FASE 3] ANALISIS SINTACTICO, SEMANTICO Y TABLA DE SIMBOLOS:
+
++--------------------------------------------------------------------------------------+
+| TABLA DE SIMBOLOS SEMANTICA (VARIABLES, OBJETOS, CLASES Y METODOS)                   |
++------+----------------------+--------------+------------+-------+-------+------------+
+| No.  | Identificador        | Tipo de Dato | Alcance    | Linea | Col.  | Clase/Ref  |
++------+----------------------+--------------+------------+-------+-------+------------+
+|   1  | contador             | int          | global     |     2 |     5 | --         |
+|   2  | limite               | int          | global     |     3 |     5 | --         |
+|   3  | result               | int          | global     |     4 |     5 | --         |
++------+----------------------+--------------+------------+-------+-------+------------+
+  [+] Fase Sintactica y Semantica exitosa: 0 errores detectados.
+
+[FASE 4 Y 5] GENERACION Y OPTIMIZACION DE CODIGO INTERMEDIO (3 DIRECCIONES - TAC):
+
++------------------------------------------------------------------------------+
+| CODIGO INTERMEDIO ORIGINAL (ANTES DE OPTIMIZAR)                              |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion TAC (Tupla)      | Descripcion / Comentario               |
++------+------------------------------+----------------------------------------+
+|   1  | contador = 1                 | Asigna el valor 1 a contador           |
+|   2  | limite = 4                   | Asigna el valor 4 a limite             |
+|   3  | result = 0                   | Asigna el valor 0 a result             |
+|   4  | L1:                          | Etiqueta L1 marca el inicio del bucle  |
+|   5  | t1 = contador <= limite      | t1 es una etiqueta temporal para la... |
+|   6  | if not t1 goto L2            | Si t1 es falso, salta a la etiqueta... |
+|   7  | t2 = result + 10             | t2 es una etiqueta temporal para la... |
+|   8  | result = t2                  | Asigna el valor de t2 a result         |
+|   9  | contador = contador + 1      | Incrementa contador                    |
+|  10  | goto L1                      | Salta de vuelta al inicio del bucle    |
+|  11  | L2:                          | Etiqueta L2 marca el final del bucle   |
++------+------------------------------+----------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| BITACORA DE REGLAS DE OPTIMIZACION APLICADAS                                                       |
++-----------------------------------+----------------------------------------------------------------+
+| Regla Aplicada                    | Detalle de la Transformacion                                   |
++-----------------------------------+----------------------------------------------------------------+
+| (Ninguna regla activada)          | El codigo ya se encuentra optimizado                           |
++-----------------------------------+----------------------------------------------------------------+
+
++------------------------------------------------------------------------------+
+| CODIGO INTERMEDIO OPTIMIZADO (DESPUES DE OPTIMIZAR)                          |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion TAC (Tupla)      | Descripcion / Comentario               |
++------+------------------------------+----------------------------------------+
+|   1  | contador = 1                 | Asigna el valor 1 a contador           |
+|   2  | limite = 4                   | Asigna el valor 4 a limite             |
+|   3  | result = 0                   | Asigna el valor 0 a result             |
+|   4  | L1:                          | Etiqueta L1 marca el inicio del bucle  |
+|   5  | t1 = contador <= limite      | t1 es una etiqueta temporal para la... |
+|   6  | if not t1 goto L2            | Si t1 es falso, salta a la etiqueta... |
+|   7  | t2 = result + 10             | t2 es una etiqueta temporal para la... |
+|   8  | result = t2                  | Asigna el valor de t2 a result         |
+|   9  | contador = contador + 1      | Incrementa contador                    |
+|  10  | goto L1                      | Salta de vuelta al inicio del bucle    |
+|  11  | L2:                          | Etiqueta L2 marca el final del bucle   |
++------+------------------------------+----------------------------------------+
+  [METRICAS DE OPTIMIZACION]: Instrucciones originales: 11 | Instrucciones optimizadas: 11 | Reduccion: 0 tupla(s) (0.0%)
+
+[FASE 6] GENERACION DE CODIGO MAQUINA, DIRECCIONAMIENTO Y EJECUCION EN CPU:
+
++------------------------------------------------------------------------------+
+| 1.1. CODIGO INTERMEDIO DE ENTRADA (3 DIRECCIONES - TAC)                      |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion Intermedia       | Descripcion                            |
++------+------------------------------+----------------------------------------+
+|   1  | contador = 1                 | Asigna el valor 1 a contador           |
+|   2  | limite = 4                   | Asigna el valor 4 a limite             |
+|   3  | result = 0                   | Asigna el valor 0 a result             |
+|   4  | L1:                          | Etiqueta L1 marca el inicio del bucle  |
+|   5  | t1 = contador <= limite      | t1 es una etiqueta temporal para la... |
+|   6  | if not t1 goto L2            | Si t1 es falso, salta a la etiqueta... |
+|   7  | t2 = result + 10             | t2 es una etiqueta temporal para la... |
+|   8  | result = t2                  | Asigna el valor de t2 a result         |
+|   9  | contador = contador + 1      | Incrementa contador                    |
+|  10  | goto L1                      | Salta de vuelta al inicio del bucle    |
+|  11  | L2:                          | Etiqueta L2 marca el final del bucle   |
++------+------------------------------+----------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.1. TRADUCCION A CODIGO MAQUINA (MAPEO DE INSTRUCCIONES DEL PROCESADOR)           |
++------+------------------------------+----------------------------------------------+
+| No.  | Instruccion de Maquina (ASM) | Comentario / Accion en Procesador            |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 1                   | # Carguen el valor de 1 en el registro R1    |
+|   2  | STORE contador, R1           | # Almacenen el resultado en la variable c... |
+|   3  | LOAD R1, 4                   | # Carguen el valor de 4 en el registro R1    |
+|   4  | STORE limite, R1             | # Almacenen el resultado en la variable l... |
+|   5  | LOAD R1, 0                   | # Carguen el valor de 0 en el registro R1    |
+|   6  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|   7  | LOAD R1, contador            | # Carguen el valor de contador en el regi... |
+|   8  | CMP R1, limite               | # Comparen el valor en R1 (<=) con limite    |
+|   9  | JZ L2                        | # Si R1 es falso, salten a L2                |
+|  10  | LOAD R1, result              | # Carguen el valor de result en el regist... |
+|  11  | ADD R1, 10                   | # Sumen el valor de 10 al registro R1        |
+|  12  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  13  | LOAD R1, contador            | # Carguen el valor de contador en el regi... |
+|  14  | ADD R1, 1                    | # Sumen el valor de 1 al registro R1         |
+|  15  | STORE contador, R1           | # Almacenen el resultado en la variable c... |
+|  16  | JMP L1                       | # Salto incondicional a L1                   |
+|  17  | NOP                          | # Fin de bloque etiquetado                   |
++------+------------------------------+----------------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.2. CODIGO MAQUINA BASE (ANTES DE OPTIMIZAR INSTRUCCIONES DE MAQUINA)             |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 1                   | # Carguen el valor de 1 en el registro R1    |
+|   2  | STORE contador, R1           | # Almacenen el resultado en la variable c... |
+|   3  | LOAD R1, 4                   | # Carguen el valor de 4 en el registro R1    |
+|   4  | STORE limite, R1             | # Almacenen el resultado en la variable l... |
+|   5  | LOAD R1, 0                   | # Carguen el valor de 0 en el registro R1    |
+|   6  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|   7  | LOAD R1, contador            | # Carguen el valor de contador en el regi... |
+|   8  | CMP R1, limite               | # Comparen el valor en R1 (<=) con limite    |
+|   9  | STORE t1, R1                 | # Almacenen el resultado temporal en t1      |
+|  10  | LOAD R1, t1                  | # Carguen condicion t1 en R1                 |
+|  11  | JZ L2                        | # Si R1 es falso, salten a L2                |
+|  12  | LOAD R1, result              | # Carguen el valor de result en el regist... |
+|  13  | ADD R1, 10                   | # Sumen el valor de 10 al registro R1        |
+|  14  | STORE t2, R1                 | # Almacenen el resultado temporal en t2      |
+|  15  | LOAD R1, t2                  | # Carguen el valor de t2 en el registro R1   |
+|  16  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  17  | LOAD R1, contador            | # Carguen el valor de contador en el regi... |
+|  18  | ADD R1, 1                    | # Sumen el valor de 1 al registro R1         |
+|  19  | STORE contador, R1           | # Almacenen el resultado temporal en cont... |
+|  20  | JMP L1                       | # Salto incondicional a L1                   |
+|  21  | NOP                          | # Fin de bloque etiquetado                   |
++------+------------------------------+----------------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| BITACORA DE OPTIMIZACION DE INSTRUCCIONES DE MAQUINA                                               |
++-------------------------------------+--------------------------------------------------------------+
+| Regla de Optimizacion               | Transformacion Aplicada                                      |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M1: Retencion en Registro R1  | Instruccion(es): STORE t1, R1  +  LOAD R1, t1                |
+|                                     | -> Eliminados STORE/LOAD redundantes del temporal 't1' (v... |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M1: Retencion en Registro R1  | Instruccion(es): STORE t2, R1  +  LOAD R1, t2                |
+|                                     | -> Eliminados STORE/LOAD redundantes del temporal 't2' (v... |
++-------------------------------------+--------------------------------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.2. CODIGO MAQUINA OPTIMIZADO (DESPUES DE OPTIMIZAR INSTRUCCIONES)                |
++------+------------------------------+----------------------------------------------+
+| No.  | Instruccion Optimizada       | Comentario / Accion en Procesador            |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 1                   | # Carguen el valor de 1 en el registro R1    |
+|   2  | STORE contador, R1           | # Almacenen el resultado en la variable c... |
+|   3  | LOAD R1, 4                   | # Carguen el valor de 4 en el registro R1    |
+|   4  | STORE limite, R1             | # Almacenen el resultado en la variable l... |
+|   5  | LOAD R1, 0                   | # Carguen el valor de 0 en el registro R1    |
+|   6  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|   7  | LOAD R1, contador            | # Carguen el valor de contador en el regi... |
+|   8  | CMP R1, limite               | # Comparen el valor en R1 (<=) con limite    |
+|   9  | JZ L2                        | # Si R1 es falso, salten a L2                |
+|  10  | LOAD R1, result              | # Carguen el valor de result en el regist... |
+|  11  | ADD R1, 10                   | # Sumen el valor de 10 al registro R1        |
+|  12  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  13  | LOAD R1, contador            | # Carguen el valor de contador en el regi... |
+|  14  | ADD R1, 1                    | # Sumen el valor de 1 al registro R1         |
+|  15  | STORE contador, R1           | # Almacenen el resultado temporal en cont... |
+|  16  | JMP L1                       | # Salto incondicional a L1                   |
+|  17  | NOP                          | # Fin de bloque etiquetado                   |
++------+------------------------------+----------------------------------------------+
+  [METRICAS DE CODIGO MAQUINA]: Instrucciones base: 21 | Instrucciones optimizadas: 17 | Reduccion: 4 instruccion(es) (19.0%)
+
++----------------------------------------------------------------------------------------------------+
+| 2.1. ASIGNACION DE DIRECCIONES DE MEMORIA AL CODIGO MAQUINA                                        |
++------------+------------+----------------------------+---------------------------------------------+
+| Direccion  | Codigo Hex | Instruccion Direccionada   | Comentario                                  |
++------------+------------+----------------------------+---------------------------------------------+
+| 0x1000:    | 0x01110001 | LOAD R1, 1                 | # Carguen el valor de 1 en el registro R1   |
+| 0x1004:    | 0x02102000 | STORE 0x2000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1008:    | 0x01110004 | LOAD R1, 4                 | # Carguen el valor de 4 en el registro R1   |
+| 0x100C:    | 0x02102004 | STORE 0x2004, R1           | # Almacenen el resultado en la variable ... |
+| 0x1010:    | 0x01110000 | LOAD R1, 0                 | # Carguen el valor de 0 en el registro R1   |
+| 0x1014:    | 0x02103000 | STORE 0x3000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1018:    | 0x01102000 | LOAD R1, 0x2000            | # [L1] Carguen el valor de contador en e... |
+| 0x101C:    | 0x20102004 | CMP R1, 0x2004             | # Comparen el valor en R1 (<=) con limite   |
+| 0x1020:    | 0x33101040 | JZ 0x1040                  | # Si R1 es falso, salten a L2               |
+| 0x1024:    | 0x01103000 | LOAD R1, 0x3000            | # Carguen el valor de result en el regis... |
+| 0x1028:    | 0x1011000A | ADD R1, 10                 | # Sumen el valor de 10 al registro R1       |
+| 0x102C:    | 0x02103000 | STORE 0x3000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1030:    | 0x01102000 | LOAD R1, 0x2000            | # Carguen el valor de contador en el reg... |
+| 0x1034:    | 0x10110001 | ADD R1, 1                  | # Sumen el valor de 1 al registro R1        |
+| 0x1038:    | 0x02102000 | STORE 0x2000, R1           | # Almacenen el resultado temporal en con... |
+| 0x103C:    | 0x30101018 | JMP 0x1018                 | # Salto incondicional a L1                  |
+| 0x1040:    | 0x90100000 | NOP                        | # [L2] Fin de bloque etiquetado             |
++------------+------------+----------------------------+---------------------------------------------+
+
++--------------------------------------------------------------+
+| 2.2. TABLA DE SIMBOLOS DE DIRECCIONES DE MEMORIA             |
++------------------+-------------+------------+----------------+
+| Simbolo          | Direccion   | Segmento   | Categoria      |
++------------------+-------------+------------+----------------+
+| contador         | 0x2000      | .data      | Variable       |
+| limite           | 0x2004      | .data      | Variable       |
+| result           | 0x3000      | .result    | Resultado      |
+| L1               | 0x1018      | .text      | Etiqueta       |
+| L2               | 0x1040      | .text      | Etiqueta       |
++------------------+-------------+------------+----------------+
+
++----------------------------------------------------------------------------------------------------+
+| 3.1. CREACION DE ARCHIVO EJECUTABLE Y 3.2. CONFIGURACION DEL ENTORNO DE EJECUCION                  |
++----------------------------------------------------------------------------------------------------+
+| [CABECERA DEL EJECUTABLE]                                                                          |
+|   Archivo Generado : ejecutable_while.rpe                                                          |
+|   Magic Number     : 7F 52 50 45 (RPE - RigoPapu Executable)                                       |
+|   Arquitectura     : RigoPapu-32 RISC Processor (32-bit)                                           |
+|   Mapa de Memoria  : Entry Point: 0x1000 | .text: 0x1000 (68 B) | .data: 0x2000 (12 B) | .result: 0x3000 |
+| [CONFIGURACION DEL ENTORNO DE EJECUCION]                                                           |
+|   Permisos .text   : r-x (Lectura y Ejecucion)                                                     |
+|   Permisos .data   : rw- (Lectura y Escritura)                                                     |
+|   Libreria Cargada : librigocore_runtime.rlib (Gestion de registros y ALU de 32 bits)              |
+|   Libreria Cargada : libmem_Win32.rlib        (Asignacion de segmentos 0x1000, 0x2000, 0x3000)     |
+|   Libreria Cargada : libio_console.rlib       (Entrada/Salida estandar del sistema objetivo)       |
++----------------------------------------------------------------------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| 3.3. TRAZA DE EJECUCION EN EL PROCESADOR OBJETIVO (CICLO FETCH - DECODE - EXECUTE)                 |
++-------+----------+----------------------------+-------------+--------------------------------------+
+| Ciclo | PC       | Instruccion Ejecutada      | Registro R1 | Efecto en Registros / Memoria RAM    |
++-------+----------+----------------------------+-------------+--------------------------------------+
+|    1  | 0x1000   | LOAD R1, 1                 |           1 | R1 <- 1 (1)                          |
+|    2  | 0x1004   | STORE 0x2000, R1           |           1 | [0x2000 (contador)] <- 1             |
+|    3  | 0x1008   | LOAD R1, 4                 |           4 | R1 <- 4 (4)                          |
+|    4  | 0x100C   | STORE 0x2004, R1           |           4 | [0x2004 (limite)] <- 4               |
+|    5  | 0x1010   | LOAD R1, 0                 |           0 | R1 <- 0 (0)                          |
+|    6  | 0x1014   | STORE 0x3000, R1           |           0 | [0x3000 (result)] <- 0               |
+|    7  | 0x1018   | LOAD R1, 0x2000            |           1 | R1 <- 1 (contador)                   |
+|    8  | 0x101C   | CMP R1, 0x2004             |           1 | CMP (<= 4) -> R1 = 1                 |
+|    9  | 0x1020   | JZ 0x1040                  |           1 | --                                   |
+|   10  | 0x1024   | LOAD R1, 0x3000            |           0 | R1 <- 0 (result)                     |
+|   11  | 0x1028   | ADD R1, 10                 |          10 | R1 <- R1 + 10 = 10                   |
+|   12  | 0x102C   | STORE 0x3000, R1           |          10 | [0x3000 (result)] <- 10              |
+|   13  | 0x1030   | LOAD R1, 0x2000            |           1 | R1 <- 1 (contador)                   |
+|   14  | 0x1034   | ADD R1, 1                  |           2 | R1 <- R1 + 1 = 2                     |
+|   15  | 0x1038   | STORE 0x2000, R1           |           2 | [0x2000 (contador)] <- 2             |
+|   16  | 0x103C   | JMP 0x1018                 |           2 | PC <- 0x1018                         |
+|   17  | 0x1018   | LOAD R1, 0x2000            |           2 | R1 <- 2 (contador)                   |
+|   18  | 0x101C   | CMP R1, 0x2004             |           1 | CMP (<= 4) -> R1 = 1                 |
+|   19  | 0x1020   | JZ 0x1040                  |           1 | --                                   |
+|   20  | 0x1024   | LOAD R1, 0x3000            |          10 | R1 <- 10 (result)                    |
+|   21  | 0x1028   | ADD R1, 10                 |          20 | R1 <- R1 + 10 = 20                   |
+|   22  | 0x102C   | STORE 0x3000, R1           |          20 | [0x3000 (result)] <- 20              |
+|   23  | 0x1030   | LOAD R1, 0x2000            |           2 | R1 <- 2 (contador)                   |
+|   24  | 0x1034   | ADD R1, 1                  |           3 | R1 <- R1 + 1 = 3                     |
+|   25  | 0x1038   | STORE 0x2000, R1           |           3 | [0x2000 (contador)] <- 3             |
+|   26  | 0x103C   | JMP 0x1018                 |           3 | PC <- 0x1018                         |
+|   27  | 0x1018   | LOAD R1, 0x2000            |           3 | R1 <- 3 (contador)                   |
+|   28  | 0x101C   | CMP R1, 0x2004             |           1 | CMP (<= 4) -> R1 = 1                 |
+|   29  | 0x1020   | JZ 0x1040                  |           1 | --                                   |
+|   30  | 0x1024   | LOAD R1, 0x3000            |          20 | R1 <- 20 (result)                    |
+|   31  | 0x1028   | ADD R1, 10                 |          30 | R1 <- R1 + 10 = 30                   |
+|   32  | 0x102C   | STORE 0x3000, R1           |          30 | [0x3000 (result)] <- 30              |
+|   33  | 0x1030   | LOAD R1, 0x2000            |           3 | R1 <- 3 (contador)                   |
+|   34  | 0x1034   | ADD R1, 1                  |           4 | R1 <- R1 + 1 = 4                     |
+|   35  | 0x1038   | STORE 0x2000, R1           |           4 | [0x2000 (contador)] <- 4             |
+|   36  | 0x103C   | JMP 0x1018                 |           4 | PC <- 0x1018                         |
+|   37  | 0x1018   | LOAD R1, 0x2000            |           4 | R1 <- 4 (contador)                   |
+|   38  | 0x101C   | CMP R1, 0x2004             |           1 | CMP (<= 4) -> R1 = 1                 |
+|   39  | 0x1020   | JZ 0x1040                  |           1 | --                                   |
+|   40  | 0x1024   | LOAD R1, 0x3000            |          30 | R1 <- 30 (result)                    |
+|   41  | 0x1028   | ADD R1, 10                 |          40 | R1 <- R1 + 10 = 40                   |
+|   42  | 0x102C   | STORE 0x3000, R1           |          40 | [0x3000 (result)] <- 40              |
+|   43  | 0x1030   | LOAD R1, 0x2000            |           4 | R1 <- 4 (contador)                   |
+|   44  | 0x1034   | ADD R1, 1                  |           5 | R1 <- R1 + 1 = 5                     |
+|   45  | 0x1038   | STORE 0x2000, R1           |           5 | [0x2000 (contador)] <- 5             |
+|   46  | 0x103C   | JMP 0x1018                 |           5 | PC <- 0x1018                         |
+|   47  | 0x1018   | LOAD R1, 0x2000            |           5 | R1 <- 5 (contador)                   |
+|   48  | 0x101C   | CMP R1, 0x2004             |           0 | CMP (<= 4) -> R1 = 0                 |
+|   49  | 0x1020   | JZ 0x1040                  |           0 | Salto tomado -> 0x1040               |
+|   50  | 0x1040   | NOP                        |           0 | --                                   |
++-------+----------+----------------------------+-------------+--------------------------------------+
+  [ESTADO FINAL DE MEMORIA TRAS LA EJECUCION]:
+    -> [0x2000] contador     = 5 (Variable)
+    -> [0x2004] limite       = 4 (Variable)
+    -> [0x3000] result       = 40 (Resultado)
+
++--------------------------------------------------------------------------------------+
+| RESUMEN INTEGRAL DE COMPILACION (TODAS LAS FASES COMPLETADAS)                        |
++------------------------------------+-------------------------------------------------+
+| Fase del Compilador                | Estado y Resultado                              |
++------------------------------------+-------------------------------------------------+
+| 1. Analisis Lexico                 | [OK] 35 tokens reconocidos (0 errores)          |
+| 2. Analisis Sintactico y Semantico | [OK] 3 simbolo(s) validados en Tabla            |
+| 3. Codigo Intermedio (TAC)         | [OK] 11 tuplas de 3 direcciones generadas       |
+| 4. Optimizacion de Codigo (TAC)    | [OK] 11 -> 11 tuplas (0 optimizaciones)         |
+| 5. Codigo Maquina y Direcciones    | [OK] 17 instrucciones RISC direccionadas        |
+| 6. Archivo Ejecutable y CPU        | [OK] Generado y ejecutado: ejecutable_while.rpe |
++------------------------------------+-------------------------------------------------+
+
+================================================================================
+  CASO 3: ESTRUCTURA SWITCH - CASE - DEFAULT (FLUJO COMPLETO)
+================================================================================
+
+[FASE 1] CODIGO FUENTE DE ENTRADA:
++------+------------------------------------------------------------------------+
+| Lin. | Codigo Fuente C++                                                      |
++------+------------------------------------------------------------------------+
+|    1 | // Caso 3: Estructura Switch-Case-Default con Break                    |
+|    2 | int opcion = 2;                                                        |
+|    3 | int base = 50;                                                         |
+|    4 | int result = 0;                                                        |
+|    5 |                                                                        |
+|    6 | switch (opcion) {                                                      |
+|    7 |     case 1:                                                            |
+|    8 |         result = base + 10;                                            |
+|    9 |         break;                                                         |
+|   10 |     case 2:                                                            |
+|   11 |         result = base * 3;                                             |
+|   12 |         break;                                                         |
+|   13 |     default:                                                           |
+|   14 |         result = base;                                                 |
+|   15 |         break;                                                         |
+|   16 | }                                                                      |
++------+------------------------------------------------------------------------+
+
+[FASE 2] ANALISIS LEXICO ( ESCANER DE TOKENS ):
+
++------------------------------------------------------------------------------+
+| TABLA DE TOKENS GENERADOS POR EL ANALIZADOR LEXICO                           |
++------+--------+---------+--------------------------+-------------------------+
+| No.  | Linea  | Columna | Tipo de Token            | Lexema / Valor          |
++------+--------+---------+--------------------------+-------------------------+
+|   1  |      2 |       1 | PALABRA_CLAVE            | int                     |
+|   2  |      2 |       5 | IDENTIFICADOR            | opcion                  |
+|   3  |      2 |      12 | OPERADOR_ASIGNACION      | =                       |
+|   4  |      2 |      14 | ENTERO                   | 2                       |
+|   5  |      2 |      15 | SIMBOLO                  | ;                       |
+|   6  |      3 |       1 | PALABRA_CLAVE            | int                     |
+|   7  |      3 |       5 | IDENTIFICADOR            | base                    |
+|   8  |      3 |      10 | OPERADOR_ASIGNACION      | =                       |
+|   9  |      3 |      12 | ENTERO                   | 50                      |
+|  10  |      3 |      14 | SIMBOLO                  | ;                       |
+|  11  |      4 |       1 | PALABRA_CLAVE            | int                     |
+|  12  |      4 |       5 | IDENTIFICADOR            | result                  |
+|  13  |      4 |      12 | OPERADOR_ASIGNACION      | =                       |
+|  14  |      4 |      14 | ENTERO                   | 0                       |
+|  15  |      4 |      15 | SIMBOLO                  | ;                       |
+|  16  |      6 |       1 | PALABRA_CLAVE            | switch                  |
+|  17  |      6 |       8 | SIMBOLO                  | (                       |
+|  18  |      6 |       9 | IDENTIFICADOR            | opcion                  |
+|  19  |      6 |      15 | SIMBOLO                  | )                       |
+|  20  |      6 |      17 | SIMBOLO                  | {                       |
+|  21  |      7 |       5 | PALABRA_CLAVE            | case                    |
+|  22  |      7 |      10 | ENTERO                   | 1                       |
+|  23  |      7 |      11 | SIMBOLO                  | :                       |
+|  24  |      8 |       9 | IDENTIFICADOR            | result                  |
+|  25  |      8 |      16 | OPERADOR_ASIGNACION      | =                       |
+|  26  |      8 |      18 | IDENTIFICADOR            | base                    |
+|  27  |      8 |      23 | OPERADOR_ARITMETICO      | +                       |
+|  28  |      8 |      25 | ENTERO                   | 10                      |
+|  29  |      8 |      27 | SIMBOLO                  | ;                       |
+|  30  |      9 |       9 | PALABRA_CLAVE            | break                   |
+|  31  |      9 |      14 | SIMBOLO                  | ;                       |
+|  32  |     10 |       5 | PALABRA_CLAVE            | case                    |
+|  33  |     10 |      10 | ENTERO                   | 2                       |
+|  34  |     10 |      11 | SIMBOLO                  | :                       |
+|  35  |     11 |       9 | IDENTIFICADOR            | result                  |
+|  36  |     11 |      16 | OPERADOR_ASIGNACION      | =                       |
+|  37  |     11 |      18 | IDENTIFICADOR            | base                    |
+|  38  |     11 |      23 | OPERADOR_ARITMETICO      | *                       |
+|  39  |     11 |      25 | ENTERO                   | 3                       |
+|  40  |     11 |      26 | SIMBOLO                  | ;                       |
+|  41  |     12 |       9 | PALABRA_CLAVE            | break                   |
+|  42  |     12 |      14 | SIMBOLO                  | ;                       |
+|  43  |     13 |       5 | PALABRA_CLAVE            | default                 |
+|  44  |     13 |      12 | SIMBOLO                  | :                       |
+|  45  |     14 |       9 | IDENTIFICADOR            | result                  |
+|  46  |     14 |      16 | OPERADOR_ASIGNACION      | =                       |
+|  47  |     14 |      18 | IDENTIFICADOR            | base                    |
+|  48  |     14 |      22 | SIMBOLO                  | ;                       |
+|  49  |     15 |       9 | PALABRA_CLAVE            | break                   |
+|  50  |     15 |      14 | SIMBOLO                  | ;                       |
+|  51  |     16 |       1 | SIMBOLO                  | }                       |
++------+--------+---------+--------------------------+-------------------------+
+  [+] Total de tokens reconocidos: 51
+  [+] Fase Lexica exitosa: 0 errores lexicos (51 tokens validos).
+
+[FASE 3] ANALISIS SINTACTICO, SEMANTICO Y TABLA DE SIMBOLOS:
+
++--------------------------------------------------------------------------------------+
+| TABLA DE SIMBOLOS SEMANTICA (VARIABLES, OBJETOS, CLASES Y METODOS)                   |
++------+----------------------+--------------+------------+-------+-------+------------+
+| No.  | Identificador        | Tipo de Dato | Alcance    | Linea | Col.  | Clase/Ref  |
++------+----------------------+--------------+------------+-------+-------+------------+
+|   1  | opcion               | int          | global     |     2 |     5 | --         |
+|   2  | base                 | int          | global     |     3 |     5 | --         |
+|   3  | result               | int          | global     |     4 |     5 | --         |
++------+----------------------+--------------+------------+-------+-------+------------+
+  [+] Fase Sintactica y Semantica exitosa: 0 errores detectados.
+
+[FASE 4 Y 5] GENERACION Y OPTIMIZACION DE CODIGO INTERMEDIO (3 DIRECCIONES - TAC):
+
++------------------------------------------------------------------------------+
+| CODIGO INTERMEDIO ORIGINAL (ANTES DE OPTIMIZAR)                              |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion TAC (Tupla)      | Descripcion / Comentario               |
++------+------------------------------+----------------------------------------+
+|   1  | opcion = 2                   | Asigna el valor 2 a opcion             |
+|   2  | base = 50                    | Asigna el valor 50 a base              |
+|   3  | result = 0                   | Asigna el valor 0 a result             |
+|   4  | t1 = opcion                  | t1 es una etiqueta temporal para el... |
+|   5  | if t1 == 1 goto L1           | Si t1 es 1, salta a la etiqueta L1     |
+|   6  | if t1 == 2 goto L2           | Si t1 es 2, salta a la etiqueta L2     |
+|   7  | goto L3                      | Si t1 no coincide con ningun caso, ... |
+|   8  | L1:                          | Etiqueta L1 para el caso 1             |
+|   9  | t2 = base + 10               | t2 es una etiqueta temporal para la... |
+|  10  | result = t2                  | Asigna el valor de t2 a result         |
+|  11  | goto L4                      | Salta a la etiqueta L4 despues de m... |
+|  12  | L2:                          | Etiqueta L2 para el caso 2             |
+|  13  | t3 = base * 3                | t3 es una etiqueta temporal para la... |
+|  14  | result = t3                  | Asigna el valor de t3 a result         |
+|  15  | goto L4                      | Salta a la etiqueta L4 despues de m... |
+|  16  | L3:                          | Etiqueta L3 para el caso default       |
+|  17  | result = base                | Asigna el valor de base a result       |
+|  18  | goto L4                      | Salta a la etiqueta L4 despues del ... |
+|  19  | L4:                          | Etiqueta L4 marca el final de la es... |
++------+------------------------------+----------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| BITACORA DE REGLAS DE OPTIMIZACION APLICADAS                                                       |
++-----------------------------------+----------------------------------------------------------------+
+| Regla Aplicada                    | Detalle de la Transformacion                                   |
++-----------------------------------+----------------------------------------------------------------+
+| (Ninguna regla activada)          | El codigo ya se encuentra optimizado                           |
++-----------------------------------+----------------------------------------------------------------+
+
++------------------------------------------------------------------------------+
+| CODIGO INTERMEDIO OPTIMIZADO (DESPUES DE OPTIMIZAR)                          |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion TAC (Tupla)      | Descripcion / Comentario               |
++------+------------------------------+----------------------------------------+
+|   1  | opcion = 2                   | Asigna el valor 2 a opcion             |
+|   2  | base = 50                    | Asigna el valor 50 a base              |
+|   3  | result = 0                   | Asigna el valor 0 a result             |
+|   4  | t1 = opcion                  | t1 es una etiqueta temporal para el... |
+|   5  | if t1 == 1 goto L1           | Si t1 es 1, salta a la etiqueta L1     |
+|   6  | if t1 == 2 goto L2           | Si t1 es 2, salta a la etiqueta L2     |
+|   7  | goto L3                      | Si t1 no coincide con ningun caso, ... |
+|   8  | L1:                          | Etiqueta L1 para el caso 1             |
+|   9  | t2 = base + 10               | t2 es una etiqueta temporal para la... |
+|  10  | result = t2                  | Asigna el valor de t2 a result         |
+|  11  | goto L4                      | Salta a la etiqueta L4 despues de m... |
+|  12  | L2:                          | Etiqueta L2 para el caso 2             |
+|  13  | t3 = base * 3                | t3 es una etiqueta temporal para la... |
+|  14  | result = t3                  | Asigna el valor de t3 a result         |
+|  15  | goto L4                      | Salta a la etiqueta L4 despues de m... |
+|  16  | L3:                          | Etiqueta L3 para el caso default       |
+|  17  | result = base                | Asigna el valor de base a result       |
+|  18  | goto L4                      | Salta a la etiqueta L4 despues del ... |
+|  19  | L4:                          | Etiqueta L4 marca el final de la es... |
++------+------------------------------+----------------------------------------+
+  [METRICAS DE OPTIMIZACION]: Instrucciones originales: 19 | Instrucciones optimizadas: 19 | Reduccion: 0 tupla(s) (0.0%)
+
+[FASE 6] GENERACION DE CODIGO MAQUINA, DIRECCIONAMIENTO Y EJECUCION EN CPU:
+
++------------------------------------------------------------------------------+
+| 1.1. CODIGO INTERMEDIO DE ENTRADA (3 DIRECCIONES - TAC)                      |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion Intermedia       | Descripcion                            |
++------+------------------------------+----------------------------------------+
+|   1  | opcion = 2                   | Asigna el valor 2 a opcion             |
+|   2  | base = 50                    | Asigna el valor 50 a base              |
+|   3  | result = 0                   | Asigna el valor 0 a result             |
+|   4  | t1 = opcion                  | t1 es una etiqueta temporal para el... |
+|   5  | if t1 == 1 goto L1           | Si t1 es 1, salta a la etiqueta L1     |
+|   6  | if t1 == 2 goto L2           | Si t1 es 2, salta a la etiqueta L2     |
+|   7  | goto L3                      | Si t1 no coincide con ningun caso, ... |
+|   8  | L1:                          | Etiqueta L1 para el caso 1             |
+|   9  | t2 = base + 10               | t2 es una etiqueta temporal para la... |
+|  10  | result = t2                  | Asigna el valor de t2 a result         |
+|  11  | goto L4                      | Salta a la etiqueta L4 despues de m... |
+|  12  | L2:                          | Etiqueta L2 para el caso 2             |
+|  13  | t3 = base * 3                | t3 es una etiqueta temporal para la... |
+|  14  | result = t3                  | Asigna el valor de t3 a result         |
+|  15  | goto L4                      | Salta a la etiqueta L4 despues de m... |
+|  16  | L3:                          | Etiqueta L3 para el caso default       |
+|  17  | result = base                | Asigna el valor de base a result       |
+|  18  | goto L4                      | Salta a la etiqueta L4 despues del ... |
+|  19  | L4:                          | Etiqueta L4 marca el final de la es... |
++------+------------------------------+----------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.1. TRADUCCION A CODIGO MAQUINA (MAPEO DE INSTRUCCIONES DEL PROCESADOR)           |
++------+------------------------------+----------------------------------------------+
+| No.  | Instruccion de Maquina (ASM) | Comentario / Accion en Procesador            |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 2                   | # Carguen el valor de 2 en el registro R1    |
+|   2  | STORE opcion, R1             | # Almacenen el resultado en la variable o... |
+|   3  | LOAD R1, 50                  | # Carguen el valor de 50 en el registro R1   |
+|   4  | STORE base, R1               | # Almacenen el resultado en la variable base |
+|   5  | LOAD R1, 0                   | # Carguen el valor de 0 en el registro R1    |
+|   6  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|   7  | LOAD R1, opcion              | # Carguen el valor de opcion en el regist... |
+|   8  | STORE t1, R1                 | # Almacenen el resultado en la variable t1   |
+|   9  | CMP R1, 1                    | # Comparen R1 con 1                          |
+|  10  | JE L1                        | # Si coincide, salten a L1                   |
+|  11  | LOAD R1, t1                  | # Carguen t1 en R1                           |
+|  12  | CMP R1, 2                    | # Comparen R1 con 2                          |
+|  13  | JE L2                        | # Si coincide, salten a L2                   |
+|  14  | JMP L3                       | # Salto incondicional a L3                   |
+|  15  | LOAD R1, base                | # Carguen el valor de base en el registro R1 |
+|  16  | ADD R1, 10                   | # Sumen el valor de 10 al registro R1        |
+|  17  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  18  | JMP L4                       | # Salto incondicional a L4                   |
+|  19  | LOAD R1, base                | # Carguen el valor de base en el registro R1 |
+|  20  | MUL R1, 3                    | # Multipliquen el valor en R1 por 3          |
+|  21  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  22  | JMP L4                       | # Salto incondicional a L4                   |
+|  23  | LOAD R1, base                | # Carguen el valor de base en el registro R1 |
+|  24  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  25  | JMP L4                       | # Salto incondicional a L4                   |
+|  26  | NOP                          | # Fin de bloque etiquetado                   |
++------+------------------------------+----------------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.2. CODIGO MAQUINA BASE (ANTES DE OPTIMIZAR INSTRUCCIONES DE MAQUINA)             |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 2                   | # Carguen el valor de 2 en el registro R1    |
+|   2  | STORE opcion, R1             | # Almacenen el resultado en la variable o... |
+|   3  | LOAD R1, 50                  | # Carguen el valor de 50 en el registro R1   |
+|   4  | STORE base, R1               | # Almacenen el resultado en la variable base |
+|   5  | LOAD R1, 0                   | # Carguen el valor de 0 en el registro R1    |
+|   6  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|   7  | LOAD R1, opcion              | # Carguen el valor de opcion en el regist... |
+|   8  | STORE t1, R1                 | # Almacenen el resultado en la variable t1   |
+|   9  | LOAD R1, t1                  | # Carguen t1 en R1                           |
+|  10  | CMP R1, 1                    | # Comparen R1 con 1                          |
+|  11  | JE L1                        | # Si son iguales, salten a L1                |
+|  12  | LOAD R1, t1                  | # Carguen t1 en R1                           |
+|  13  | CMP R1, 2                    | # Comparen R1 con 2                          |
+|  14  | JE L2                        | # Si son iguales, salten a L2                |
+|  15  | JMP L3                       | # Salto incondicional a L3                   |
+|  16  | LOAD R1, base                | # Carguen el valor de base en el registro R1 |
+|  17  | ADD R1, 10                   | # Sumen el valor de 10 al registro R1        |
+|  18  | STORE t2, R1                 | # Almacenen el resultado temporal en t2      |
+|  19  | LOAD R1, t2                  | # Carguen el valor de t2 en el registro R1   |
+|  20  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  21  | JMP L4                       | # Salto incondicional a L4                   |
+|  22  | LOAD R1, base                | # Carguen el valor de base en el registro R1 |
+|  23  | MUL R1, 3                    | # Multipliquen el valor en R1 por 3          |
+|  24  | STORE t3, R1                 | # Almacenen el resultado temporal en t3      |
+|  25  | LOAD R1, t3                  | # Carguen el valor de t3 en el registro R1   |
+|  26  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  27  | JMP L4                       | # Salto incondicional a L4                   |
+|  28  | LOAD R1, base                | # Carguen el valor de base en el registro R1 |
+|  29  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  30  | JMP L4                       | # Salto incondicional a L4                   |
+|  31  | NOP                          | # Fin de bloque etiquetado                   |
++------+------------------------------+----------------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| BITACORA DE OPTIMIZACION DE INSTRUCCIONES DE MAQUINA                                               |
++-------------------------------------+--------------------------------------------------------------+
+| Regla de Optimizacion               | Transformacion Aplicada                                      |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M1: Retencion en Registro R1  | Instruccion(es): STORE t2, R1  +  LOAD R1, t2                |
+|                                     | -> Eliminados STORE/LOAD redundantes del temporal 't2' (v... |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M1: Retencion en Registro R1  | Instruccion(es): STORE t3, R1  +  LOAD R1, t3                |
+|                                     | -> Eliminados STORE/LOAD redundantes del temporal 't3' (v... |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M3: Carga Redundante Peephole | Instruccion(es): LOAD R1, t1                                 |
+|                                     | -> Eliminada porque el registro R1 ya contiene el valor d... |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M4: Salto Contiguo Innecesario | Instruccion(es): JMP L4                                      |
+|                                     | -> Eliminado salto hacia 'L4' por ser la siguiente instru... |
++-------------------------------------+--------------------------------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.2. CODIGO MAQUINA OPTIMIZADO (DESPUES DE OPTIMIZAR INSTRUCCIONES)                |
++------+------------------------------+----------------------------------------------+
+| No.  | Instruccion Optimizada       | Comentario / Accion en Procesador            |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 2                   | # Carguen el valor de 2 en el registro R1    |
+|   2  | STORE opcion, R1             | # Almacenen el resultado en la variable o... |
+|   3  | LOAD R1, 50                  | # Carguen el valor de 50 en el registro R1   |
+|   4  | STORE base, R1               | # Almacenen el resultado en la variable base |
+|   5  | LOAD R1, 0                   | # Carguen el valor de 0 en el registro R1    |
+|   6  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|   7  | LOAD R1, opcion              | # Carguen el valor de opcion en el regist... |
+|   8  | STORE t1, R1                 | # Almacenen el resultado en la variable t1   |
+|   9  | CMP R1, 1                    | # Comparen R1 con 1                          |
+|  10  | JE L1                        | # Si son iguales, salten a L1                |
+|  11  | LOAD R1, t1                  | # Carguen t1 en R1                           |
+|  12  | CMP R1, 2                    | # Comparen R1 con 2                          |
+|  13  | JE L2                        | # Si son iguales, salten a L2                |
+|  14  | JMP L3                       | # Salto incondicional a L3                   |
+|  15  | LOAD R1, base                | # Carguen el valor de base en el registro R1 |
+|  16  | ADD R1, 10                   | # Sumen el valor de 10 al registro R1        |
+|  17  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  18  | JMP L4                       | # Salto incondicional a L4                   |
+|  19  | LOAD R1, base                | # Carguen el valor de base en el registro R1 |
+|  20  | MUL R1, 3                    | # Multipliquen el valor en R1 por 3          |
+|  21  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  22  | JMP L4                       | # Salto incondicional a L4                   |
+|  23  | LOAD R1, base                | # Carguen el valor de base en el registro R1 |
+|  24  | STORE result, R1             | # Almacenen el resultado en la variable r... |
+|  25  | NOP                          | # Fin de bloque etiquetado                   |
++------+------------------------------+----------------------------------------------+
+  [METRICAS DE CODIGO MAQUINA]: Instrucciones base: 31 | Instrucciones optimizadas: 25 | Reduccion: 6 instruccion(es) (19.4%)
+
++----------------------------------------------------------------------------------------------------+
+| 2.1. ASIGNACION DE DIRECCIONES DE MEMORIA AL CODIGO MAQUINA                                        |
++------------+------------+----------------------------+---------------------------------------------+
+| Direccion  | Codigo Hex | Instruccion Direccionada   | Comentario                                  |
++------------+------------+----------------------------+---------------------------------------------+
+| 0x1000:    | 0x01110002 | LOAD R1, 2                 | # Carguen el valor de 2 en el registro R1   |
+| 0x1004:    | 0x02102000 | STORE 0x2000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1008:    | 0x01110032 | LOAD R1, 50                | # Carguen el valor de 50 en el registro R1  |
+| 0x100C:    | 0x02102004 | STORE 0x2004, R1           | # Almacenen el resultado en la variable ... |
+| 0x1010:    | 0x01110000 | LOAD R1, 0                 | # Carguen el valor de 0 en el registro R1   |
+| 0x1014:    | 0x02103000 | STORE 0x3000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1018:    | 0x01102000 | LOAD R1, 0x2000            | # Carguen el valor de opcion en el regis... |
+| 0x101C:    | 0x02102008 | STORE 0x2008, R1           | # Almacenen el resultado en la variable t1  |
+| 0x1020:    | 0x20110001 | CMP R1, 1                  | # Comparen R1 con 1                         |
+| 0x1024:    | 0x31101038 | JE 0x1038                  | # Si son iguales, salten a L1               |
+| 0x1028:    | 0x01102008 | LOAD R1, 0x2008            | # Carguen t1 en R1                          |
+| 0x102C:    | 0x20110002 | CMP R1, 2                  | # Comparen R1 con 2                         |
+| 0x1030:    | 0x31101048 | JE 0x1048                  | # Si son iguales, salten a L2               |
+| 0x1034:    | 0x30101058 | JMP 0x1058                 | # Salto incondicional a L3                  |
+| 0x1038:    | 0x01102004 | LOAD R1, 0x2004            | # [L1] Carguen el valor de base en el re... |
+| 0x103C:    | 0x1011000A | ADD R1, 10                 | # Sumen el valor de 10 al registro R1       |
+| 0x1040:    | 0x02103000 | STORE 0x3000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1044:    | 0x30101060 | JMP 0x1060                 | # Salto incondicional a L4                  |
+| 0x1048:    | 0x01102004 | LOAD R1, 0x2004            | # [L2] Carguen el valor de base en el re... |
+| 0x104C:    | 0x12110003 | MUL R1, 3                  | # Multipliquen el valor en R1 por 3         |
+| 0x1050:    | 0x02103000 | STORE 0x3000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1054:    | 0x30101060 | JMP 0x1060                 | # Salto incondicional a L4                  |
+| 0x1058:    | 0x01102004 | LOAD R1, 0x2004            | # [L3] Carguen el valor de base en el re... |
+| 0x105C:    | 0x02103000 | STORE 0x3000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1060:    | 0x90100000 | NOP                        | # [L4] Fin de bloque etiquetado             |
++------------+------------+----------------------------+---------------------------------------------+
+
++--------------------------------------------------------------+
+| 2.2. TABLA DE SIMBOLOS DE DIRECCIONES DE MEMORIA             |
++------------------+-------------+------------+----------------+
+| Simbolo          | Direccion   | Segmento   | Categoria      |
++------------------+-------------+------------+----------------+
+| opcion           | 0x2000      | .data      | Variable       |
+| base             | 0x2004      | .data      | Variable       |
+| t1               | 0x2008      | .data      | Variable       |
+| result           | 0x3000      | .result    | Resultado      |
+| L1               | 0x1038      | .text      | Etiqueta       |
+| L2               | 0x1048      | .text      | Etiqueta       |
+| L3               | 0x1058      | .text      | Etiqueta       |
+| L4               | 0x1060      | .text      | Etiqueta       |
++------------------+-------------+------------+----------------+
+
++----------------------------------------------------------------------------------------------------+
+| 3.1. CREACION DE ARCHIVO EJECUTABLE Y 3.2. CONFIGURACION DEL ENTORNO DE EJECUCION                  |
++----------------------------------------------------------------------------------------------------+
+| [CABECERA DEL EJECUTABLE]                                                                          |
+|   Archivo Generado : ejecutable_switch.rpe                                                         |
+|   Magic Number     : 7F 52 50 45 (RPE - RigoPapu Executable)                                       |
+|   Arquitectura     : RigoPapu-32 RISC Processor (32-bit)                                           |
+|   Mapa de Memoria  : Entry Point: 0x1000 | .text: 0x1000 (100 B) | .data: 0x2000 (16 B) | .result: 0x3000 |
+| [CONFIGURACION DEL ENTORNO DE EJECUCION]                                                           |
+|   Permisos .text   : r-x (Lectura y Ejecucion)                                                     |
+|   Permisos .data   : rw- (Lectura y Escritura)                                                     |
+|   Libreria Cargada : librigocore_runtime.rlib (Gestion de registros y ALU de 32 bits)              |
+|   Libreria Cargada : libmem_Win32.rlib        (Asignacion de segmentos 0x1000, 0x2000, 0x3000)     |
+|   Libreria Cargada : libio_console.rlib       (Entrada/Salida estandar del sistema objetivo)       |
++----------------------------------------------------------------------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| 3.3. TRAZA DE EJECUCION EN EL PROCESADOR OBJETIVO (CICLO FETCH - DECODE - EXECUTE)                 |
++-------+----------+----------------------------+-------------+--------------------------------------+
+| Ciclo | PC       | Instruccion Ejecutada      | Registro R1 | Efecto en Registros / Memoria RAM    |
++-------+----------+----------------------------+-------------+--------------------------------------+
+|    1  | 0x1000   | LOAD R1, 2                 |           2 | R1 <- 2 (2)                          |
+|    2  | 0x1004   | STORE 0x2000, R1           |           2 | [0x2000 (opcion)] <- 2               |
+|    3  | 0x1008   | LOAD R1, 50                |          50 | R1 <- 50 (50)                        |
+|    4  | 0x100C   | STORE 0x2004, R1           |          50 | [0x2004 (base)] <- 50                |
+|    5  | 0x1010   | LOAD R1, 0                 |           0 | R1 <- 0 (0)                          |
+|    6  | 0x1014   | STORE 0x3000, R1           |           0 | [0x3000 (result)] <- 0               |
+|    7  | 0x1018   | LOAD R1, 0x2000            |           2 | R1 <- 2 (opcion)                     |
+|    8  | 0x101C   | STORE 0x2008, R1           |           2 | [0x2008 (t1)] <- 2                   |
+|    9  | 0x1020   | CMP R1, 1                  |           2 | ZF <- 0                              |
+|   10  | 0x1024   | JE 0x1038                  |           2 | --                                   |
+|   11  | 0x1028   | LOAD R1, 0x2008            |           2 | R1 <- 2 (t1)                         |
+|   12  | 0x102C   | CMP R1, 2                  |           2 | ZF <- 1                              |
+|   13  | 0x1030   | JE 0x1048                  |           2 | Salto tomado -> 0x1048               |
+|   14  | 0x1048   | LOAD R1, 0x2004            |          50 | R1 <- 50 (base)                      |
+|   15  | 0x104C   | MUL R1, 3                  |         150 | R1 <- R1 * 3 = 150                   |
+|   16  | 0x1050   | STORE 0x3000, R1           |         150 | [0x3000 (result)] <- 150             |
+|   17  | 0x1054   | JMP 0x1060                 |         150 | PC <- 0x1060                         |
+|   18  | 0x1060   | NOP                        |         150 | --                                   |
++-------+----------+----------------------------+-------------+--------------------------------------+
+  [ESTADO FINAL DE MEMORIA TRAS LA EJECUCION]:
+    -> [0x2000] opcion       = 2 (Variable)
+    -> [0x2004] base         = 50 (Variable)
+    -> [0x2008] t1           = 2 (Variable)
+    -> [0x3000] result       = 150 (Resultado)
+
++--------------------------------------------------------------------------------------+
+| RESUMEN INTEGRAL DE COMPILACION (TODAS LAS FASES COMPLETADAS)                        |
++------------------------------------+-------------------------------------------------+
+| Fase del Compilador                | Estado y Resultado                              |
++------------------------------------+-------------------------------------------------+
+| 1. Analisis Lexico                 | [OK] 51 tokens reconocidos (0 errores)          |
+| 2. Analisis Sintactico y Semantico | [OK] 3 simbolo(s) validados en Tabla            |
+| 3. Codigo Intermedio (TAC)         | [OK] 19 tuplas de 3 direcciones generadas       |
+| 4. Optimizacion de Codigo (TAC)    | [OK] 19 -> 19 tuplas (0 optimizaciones)         |
+| 5. Codigo Maquina y Direcciones    | [OK] 25 instrucciones RISC direccionadas        |
+| 6. Archivo Ejecutable y CPU        | [OK] Generado y ejecutado: ejecutable_switch.rpe |
++------------------------------------+-------------------------------------------------+
+
+================================================================================
+  CASO 4: CLASES, METODOS Y OBJETOS EN C++ (FLUJO COMPLETO)
+================================================================================
+
+[FASE 1] CODIGO FUENTE DE ENTRADA:
++------+------------------------------------------------------------------------+
+| Lin. | Codigo Fuente C++                                                      |
++------+------------------------------------------------------------------------+
+|    1 | // Caso 4: Clases, Metodos, Instanciacion con 'new' y Llamadas         |
+|    2 | class Calculadora {                                                    |
+|    3 |     int obtenerBono() {                                                |
+|    4 |         int bono = 45;                                                 |
+|    5 |         return bono;                                                   |
+|    6 |     }                                                                  |
+|    7 | }                                                                      |
+|    8 |                                                                        |
+|    9 | Calculadora calc = new Calculadora();                                  |
+|   10 | int valorInicial = 55;                                                 |
+|   11 | int bonoObtenido = calc.obtenerBono();                                 |
+|   12 | int result = valorInicial + bonoObtenido;                              |
++------+------------------------------------------------------------------------+
+
+[FASE 2] ANALISIS LEXICO ( ESCANER DE TOKENS ):
+
++------------------------------------------------------------------------------+
+| TABLA DE TOKENS GENERADOS POR EL ANALIZADOR LEXICO                           |
++------+--------+---------+--------------------------+-------------------------+
+| No.  | Linea  | Columna | Tipo de Token            | Lexema / Valor          |
++------+--------+---------+--------------------------+-------------------------+
+|   1  |      2 |       1 | PALABRA_CLAVE            | class                   |
+|   2  |      2 |       7 | IDENTIFICADOR            | Calculadora             |
+|   3  |      2 |      19 | SIMBOLO                  | {                       |
+|   4  |      3 |       5 | PALABRA_CLAVE            | int                     |
+|   5  |      3 |       9 | IDENTIFICADOR            | obtenerBono             |
+|   6  |      3 |      20 | SIMBOLO                  | (                       |
+|   7  |      3 |      21 | SIMBOLO                  | )                       |
+|   8  |      3 |      23 | SIMBOLO                  | {                       |
+|   9  |      4 |       9 | PALABRA_CLAVE            | int                     |
+|  10  |      4 |      13 | IDENTIFICADOR            | bono                    |
+|  11  |      4 |      18 | OPERADOR_ASIGNACION      | =                       |
+|  12  |      4 |      20 | ENTERO                   | 45                      |
+|  13  |      4 |      22 | SIMBOLO                  | ;                       |
+|  14  |      5 |       9 | PALABRA_CLAVE            | return                  |
+|  15  |      5 |      16 | IDENTIFICADOR            | bono                    |
+|  16  |      5 |      20 | SIMBOLO                  | ;                       |
+|  17  |      6 |       5 | SIMBOLO                  | }                       |
+|  18  |      7 |       1 | SIMBOLO                  | }                       |
+|  19  |      9 |       1 | IDENTIFICADOR            | Calculadora             |
+|  20  |      9 |      13 | IDENTIFICADOR            | calc                    |
+|  21  |      9 |      18 | OPERADOR_ASIGNACION      | =                       |
+|  22  |      9 |      20 | PALABRA_CLAVE            | new                     |
+|  23  |      9 |      24 | IDENTIFICADOR            | Calculadora             |
+|  24  |      9 |      35 | SIMBOLO                  | (                       |
+|  25  |      9 |      36 | SIMBOLO                  | )                       |
+|  26  |      9 |      37 | SIMBOLO                  | ;                       |
+|  27  |     10 |       1 | PALABRA_CLAVE            | int                     |
+|  28  |     10 |       5 | IDENTIFICADOR            | valorInicial            |
+|  29  |     10 |      18 | OPERADOR_ASIGNACION      | =                       |
+|  30  |     10 |      20 | ENTERO                   | 55                      |
+|  31  |     10 |      22 | SIMBOLO                  | ;                       |
+|  32  |     11 |       1 | PALABRA_CLAVE            | int                     |
+|  33  |     11 |       5 | IDENTIFICADOR            | bonoObtenido            |
+|  34  |     11 |      18 | OPERADOR_ASIGNACION      | =                       |
+|  35  |     11 |      20 | IDENTIFICADOR            | calc                    |
+|  36  |     11 |      24 | SIMBOLO                  | .                       |
+|  37  |     11 |      25 | IDENTIFICADOR            | obtenerBono             |
+|  38  |     11 |      36 | SIMBOLO                  | (                       |
+|  39  |     11 |      37 | SIMBOLO                  | )                       |
+|  40  |     11 |      38 | SIMBOLO                  | ;                       |
+|  41  |     12 |       1 | PALABRA_CLAVE            | int                     |
+|  42  |     12 |       5 | IDENTIFICADOR            | result                  |
+|  43  |     12 |      12 | OPERADOR_ASIGNACION      | =                       |
+|  44  |     12 |      14 | IDENTIFICADOR            | valorInicial            |
+|  45  |     12 |      27 | OPERADOR_ARITMETICO      | +                       |
+|  46  |     12 |      29 | IDENTIFICADOR            | bonoObtenido            |
+|  47  |     12 |      41 | SIMBOLO                  | ;                       |
++------+--------+---------+--------------------------+-------------------------+
+  [+] Total de tokens reconocidos: 47
+  [+] Fase Lexica exitosa: 0 errores lexicos (47 tokens validos).
+
+[FASE 3] ANALISIS SINTACTICO, SEMANTICO Y TABLA DE SIMBOLOS:
+
++--------------------------------------------------------------------------------------+
+| TABLA DE SIMBOLOS SEMANTICA (VARIABLES, OBJETOS, CLASES Y METODOS)                   |
++------+----------------------+--------------+------------+-------+-------+------------+
+| No.  | Identificador        | Tipo de Dato | Alcance    | Linea | Col.  | Clase/Ref  |
++------+----------------------+--------------+------------+-------+-------+------------+
+|   1  | bono                 | int          | local      |     4 |    13 | --         |
+|   2  | calc                 | objeto       | global     |     9 |    13 | Calculadora |
+|   3  | valorInicial         | int          | global     |    10 |     5 | --         |
+|   4  | bonoObtenido         | int          | global     |    11 |     5 | --         |
+|   5  | result               | int          | global     |    12 |     5 | --         |
++------+----------------------+--------------+------------+-------+-------+------------+
+| [CLASES Y METODOS REGISTRADOS EN TABLA DE SIMBOLOS]:                                 |
+|   * Clase declarada : Calculadora                                                    |
+|   * Metodo declarado: obtenerBono() -> int [Etiqueta: L1] [Clase: Calculadora]       |
++--------------------------------------------------------------------------------------+
+  [+] Fase Sintactica y Semantica exitosa: 0 errores detectados.
+
+[FASE 4 Y 5] GENERACION Y OPTIMIZACION DE CODIGO INTERMEDIO (3 DIRECCIONES - TAC):
+
++------------------------------------------------------------------------------+
+| CODIGO INTERMEDIO ORIGINAL (ANTES DE OPTIMIZAR)                              |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion TAC (Tupla)      | Descripcion / Comentario               |
++------+------------------------------+----------------------------------------+
+|  --  | # Definicion de la clase Calculadora | Seccion de bloque                      |
+|   1  | L1:                          | Etiqueta L1 marca el inicio del met... |
+|   2  | bono = 45                    | Asigna el valor 45 a bono              |
+|   3  | return bono                  | Retorna el valor de bono               |
+|  --  | # Creacion del objeto Calculadora | Seccion de bloque                      |
+|   4  | obj = create Calculadora     | Representa la creacion del objeto calc |
+|   5  | valorInicial = 55            | Asigna el valor 55 a valorInicial      |
+|   6  | call L1                      | Llama al metodo obtenerBono del obj... |
+|   7  | bonoObtenido = return_value  | Asigna el valor return_value a bono... |
+|   8  | t1 = valorInicial + bonoObtenido | t1 es una etiqueta temporal para la... |
+|   9  | result = t1                  | Asigna el valor t1 a result            |
++------+------------------------------+----------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| BITACORA DE REGLAS DE OPTIMIZACION APLICADAS                                                       |
++-----------------------------------+----------------------------------------------------------------+
+| Regla Aplicada                    | Detalle de la Transformacion                                   |
++-----------------------------------+----------------------------------------------------------------+
+| (Ninguna regla activada)          | El codigo ya se encuentra optimizado                           |
++-----------------------------------+----------------------------------------------------------------+
+
++------------------------------------------------------------------------------+
+| CODIGO INTERMEDIO OPTIMIZADO (DESPUES DE OPTIMIZAR)                          |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion TAC (Tupla)      | Descripcion / Comentario               |
++------+------------------------------+----------------------------------------+
+|  --  | # Definicion de la clase Calculadora | Seccion de bloque                      |
+|   1  | L1:                          | Etiqueta L1 marca el inicio del met... |
+|   2  | bono = 45                    | Asigna el valor 45 a bono              |
+|   3  | return bono                  | Retorna el valor de bono               |
+|  --  | # Creacion del objeto Calculadora | Seccion de bloque                      |
+|   4  | obj = create Calculadora     | Representa la creacion del objeto calc |
+|   5  | valorInicial = 55            | Asigna el valor 55 a valorInicial      |
+|   6  | call L1                      | Llama al metodo obtenerBono del obj... |
+|   7  | bonoObtenido = return_value  | Asigna el valor return_value a bono... |
+|   8  | t1 = valorInicial + bonoObtenido | t1 es una etiqueta temporal para la... |
+|   9  | result = t1                  | Asigna el valor t1 a result            |
++------+------------------------------+----------------------------------------+
+  [METRICAS DE OPTIMIZACION]: Instrucciones originales: 9 | Instrucciones optimizadas: 9 | Reduccion: 0 tupla(s) (0.0%)
+
+[FASE 6] GENERACION DE CODIGO MAQUINA, DIRECCIONAMIENTO Y EJECUCION EN CPU:
+
++------------------------------------------------------------------------------+
+| 1.1. CODIGO INTERMEDIO DE ENTRADA (3 DIRECCIONES - TAC)                      |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion Intermedia       | Descripcion                            |
++------+------------------------------+----------------------------------------+
+|   1  | L1:                          | Etiqueta L1 marca el inicio del met... |
+|   2  | bono = 45                    | Asigna el valor 45 a bono              |
+|   3  | return bono                  | Retorna el valor de bono               |
+|   4  | obj = create Calculadora     | Representa la creacion del objeto calc |
+|   5  | valorInicial = 55            | Asigna el valor 55 a valorInicial      |
+|   6  | call L1                      | Llama al metodo obtenerBono del obj... |
+|   7  | bonoObtenido = return_value  | Asigna el valor return_value a bono... |
+|   8  | t1 = valorInicial + bonoObtenido | t1 es una etiqueta temporal para la... |
+|   9  | result = t1                  | Asigna el valor t1 a result            |
++------+------------------------------+----------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.1. TRADUCCION A CODIGO MAQUINA (MAPEO DE INSTRUCCIONES DEL PROCESADOR)           |
++------+------------------------------+----------------------------------------------+
+| No.  | Instruccion de Maquina (ASM) | Comentario / Accion en Procesador            |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 45                  | # Carguen el valor de 45 en el registro R1   |
+|   2  | STORE bono, R1               | # Almacenen el resultado en la variable bono |
+|   3  | RET                          | # Retornen de la subrutina actual            |
+|   4  | ALLOC R1, Calculadora        | # Reserven memoria para instancia de Calc... |
+|   5  | STORE obj, R1                | # Almacenen referencia del objeto en obj     |
+|   6  | LOAD R1, 55                  | # Carguen el valor de 55 en el registro R1   |
+|   7  | STORE valorInicial, R1       | # Almacenen el resultado en la variable v... |
+|   8  | CALL L1                      | # Llamen a la subrutina en L1                |
+|   9  | STORE bonoObtenido, R1       | # Almacenen el resultado en la variable b... |
+|  10  | ADD R1, valorInicial         | # Sumen el valor de valorInicial al regis... |
+|  11  | STORE result, R1             | # Almacenen el resultado en la variable r... |
++------+------------------------------+----------------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.2. CODIGO MAQUINA BASE (ANTES DE OPTIMIZAR INSTRUCCIONES DE MAQUINA)             |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 45                  | # Carguen el valor de 45 en el registro R1   |
+|   2  | STORE bono, R1               | # Almacenen el resultado en la variable bono |
+|   3  | LOAD R1, bono                | # Carguen valor de retorno bono en R1        |
+|   4  | RET                          | # Retornen de la subrutina actual            |
+|   5  | ALLOC R1, Calculadora        | # Reserven memoria para instancia de Calc... |
+|   6  | STORE obj, R1                | # Almacenen referencia del objeto en obj     |
+|   7  | LOAD R1, 55                  | # Carguen el valor de 55 en el registro R1   |
+|   8  | STORE valorInicial, R1       | # Almacenen el resultado en la variable v... |
+|   9  | CALL L1                      | # Llamen a la subrutina en L1                |
+|  10  | STORE bonoObtenido, R1       | # Almacenen el resultado en la variable b... |
+|  11  | LOAD R1, valorInicial        | # Carguen el valor de valorInicial en el ... |
+|  12  | ADD R1, bonoObtenido         | # Sumen el valor de bonoObtenido al regis... |
+|  13  | STORE t1, R1                 | # Almacenen el resultado temporal en t1      |
+|  14  | LOAD R1, t1                  | # Carguen el valor de t1 en el registro R1   |
+|  15  | STORE result, R1             | # Almacenen el resultado en la variable r... |
++------+------------------------------+----------------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| BITACORA DE OPTIMIZACION DE INSTRUCCIONES DE MAQUINA                                               |
++-------------------------------------+--------------------------------------------------------------+
+| Regla de Optimizacion               | Transformacion Aplicada                                      |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M1: Retencion en Registro R1  | Instruccion(es): STORE t1, R1  +  LOAD R1, t1                |
+|                                     | -> Eliminados STORE/LOAD redundantes del temporal 't1' (v... |
++-------------------------------------+--------------------------------------------------------------+
+| Regla M3: Carga Redundante Peephole | Instruccion(es): LOAD R1, bono                               |
+|                                     | -> Eliminada porque el registro R1 ya contiene el valor d... |
++-------------------------------------+--------------------------------------------------------------+
+
++------------------------------------------------------------------------------------+
+| 1.2. CODIGO MAQUINA OPTIMIZADO (DESPUES DE OPTIMIZAR INSTRUCCIONES)                |
++------+------------------------------+----------------------------------------------+
+| No.  | Instruccion Optimizada       | Comentario / Accion en Procesador            |
++------+------------------------------+----------------------------------------------+
+|   1  | LOAD R1, 45                  | # Carguen el valor de 45 en el registro R1   |
+|   2  | STORE bono, R1               | # Almacenen el resultado en la variable bono |
+|   3  | RET                          | # Retornen de la subrutina actual            |
+|   4  | ALLOC R1, Calculadora        | # Reserven memoria para instancia de Calc... |
+|   5  | STORE obj, R1                | # Almacenen referencia del objeto en obj     |
+|   6  | LOAD R1, 55                  | # Carguen el valor de 55 en el registro R1   |
+|   7  | STORE valorInicial, R1       | # Almacenen el resultado en la variable v... |
+|   8  | CALL L1                      | # Llamen a la subrutina en L1                |
+|   9  | STORE bonoObtenido, R1       | # Almacenen el resultado en la variable b... |
+|  10  | LOAD R1, valorInicial        | # Carguen el valor de valorInicial en el ... |
+|  11  | ADD R1, bonoObtenido         | # Sumen el valor de bonoObtenido al regis... |
+|  12  | STORE result, R1             | # Almacenen el resultado en la variable r... |
++------+------------------------------+----------------------------------------------+
+  [METRICAS DE CODIGO MAQUINA]: Instrucciones base: 15 | Instrucciones optimizadas: 12 | Reduccion: 3 instruccion(es) (20.0%)
+
++----------------------------------------------------------------------------------------------------+
+| 2.1. ASIGNACION DE DIRECCIONES DE MEMORIA AL CODIGO MAQUINA                                        |
++------------+------------+----------------------------+---------------------------------------------+
+| Direccion  | Codigo Hex | Instruccion Direccionada   | Comentario                                  |
++------------+------------+----------------------------+---------------------------------------------+
+| 0x1000:    | 0x0111002D | LOAD R1, 45                | # [L1] Carguen el valor de 45 en el regi... |
+| 0x1004:    | 0x02102000 | STORE 0x2000, R1           | # Almacenen el resultado en la variable ... |
+| 0x1008:    | 0x41100000 | RET                        | # Retornen de la subrutina actual           |
+| 0x100C:    | 0x50100000 | ALLOC R1, Calculadora      | # Reserven memoria para instancia de Cal... |
+| 0x1010:    | 0x02103000 | STORE 0x3000, R1           | # Almacenen referencia del objeto en obj    |
+| 0x1014:    | 0x01110037 | LOAD R1, 55                | # Carguen el valor de 55 en el registro R1  |
+| 0x1018:    | 0x02102004 | STORE 0x2004, R1           | # Almacenen el resultado en la variable ... |
+| 0x101C:    | 0x40101000 | CALL 0x1000                | # Llamen a la subrutina en L1               |
+| 0x1020:    | 0x02102008 | STORE 0x2008, R1           | # Almacenen el resultado en la variable ... |
+| 0x1024:    | 0x01102004 | LOAD R1, 0x2004            | # Carguen el valor de valorInicial en el... |
+| 0x1028:    | 0x10102008 | ADD R1, 0x2008             | # Sumen el valor de bonoObtenido al regi... |
+| 0x102C:    | 0x02103004 | STORE 0x3004, R1           | # Almacenen el resultado en la variable ... |
++------------+------------+----------------------------+---------------------------------------------+
+
++--------------------------------------------------------------+
+| 2.2. TABLA DE SIMBOLOS DE DIRECCIONES DE MEMORIA             |
++------------------+-------------+------------+----------------+
+| Simbolo          | Direccion   | Segmento   | Categoria      |
++------------------+-------------+------------+----------------+
+| bono             | 0x2000      | .data      | Variable       |
+| valorInicial     | 0x2004      | .data      | Variable       |
+| bonoObtenido     | 0x2008      | .data      | Variable       |
+| obj              | 0x3000      | .result    | Resultado      |
+| result           | 0x3004      | .result    | Resultado      |
+| L1               | 0x1000      | .text      | Etiqueta       |
++------------------+-------------+------------+----------------+
+
++----------------------------------------------------------------------------------------------------+
+| 3.1. CREACION DE ARCHIVO EJECUTABLE Y 3.2. CONFIGURACION DEL ENTORNO DE EJECUCION                  |
++----------------------------------------------------------------------------------------------------+
+| [CABECERA DEL EJECUTABLE]                                                                          |
+|   Archivo Generado : ejecutable_poo.rpe                                                            |
+|   Magic Number     : 7F 52 50 45 (RPE - RigoPapu Executable)                                       |
+|   Arquitectura     : RigoPapu-32 RISC Processor (32-bit)                                           |
+|   Mapa de Memoria  : Entry Point: 0x100C | .text: 0x1000 (48 B) | .data: 0x2000 (20 B) | .result: 0x3000 |
+| [CONFIGURACION DEL ENTORNO DE EJECUCION]                                                           |
+|   Permisos .text   : r-x (Lectura y Ejecucion)                                                     |
+|   Permisos .data   : rw- (Lectura y Escritura)                                                     |
+|   Libreria Cargada : librigocore_runtime.rlib (Gestion de registros y ALU de 32 bits)              |
+|   Libreria Cargada : libmem_Win32.rlib        (Asignacion de segmentos 0x1000, 0x2000, 0x3000)     |
+|   Libreria Cargada : libio_console.rlib       (Entrada/Salida estandar del sistema objetivo)       |
++----------------------------------------------------------------------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| 3.3. TRAZA DE EJECUCION EN EL PROCESADOR OBJETIVO (CICLO FETCH - DECODE - EXECUTE)                 |
++-------+----------+----------------------------+-------------+--------------------------------------+
+| Ciclo | PC       | Instruccion Ejecutada      | Registro R1 | Efecto en Registros / Memoria RAM    |
++-------+----------+----------------------------+-------------+--------------------------------------+
+|    1  | 0x100C   | ALLOC R1, Calculadora      |           1 | R1 <- 1 (Instancia Calculadora)      |
+|    2  | 0x1010   | STORE 0x3000, R1           |           1 | [0x3000 (obj)] <- 1                  |
+|    3  | 0x1014   | LOAD R1, 55                |          55 | R1 <- 55 (55)                        |
+|    4  | 0x1018   | STORE 0x2004, R1           |          55 | [0x2004 (valorInicial)] <- 55        |
+|    5  | 0x101C   | CALL 0x1000                |          55 | CALL -> 0x1000                       |
+|    6  | 0x1000   | LOAD R1, 45                |          45 | R1 <- 45 (45)                        |
+|    7  | 0x1004   | STORE 0x2000, R1           |          45 | [0x2000 (bono)] <- 45                |
+|    8  | 0x1008   | RET                        |          45 | RET -> retorna de subrutina          |
+|    9  | 0x1020   | STORE 0x2008, R1           |          45 | [0x2008 (bonoObtenido)] <- 45        |
+|   10  | 0x1024   | LOAD R1, 0x2004            |          55 | R1 <- 55 (valorInicial)              |
+|   11  | 0x1028   | ADD R1, 0x2008             |         100 | R1 <- R1 + 45 = 100                  |
+|   12  | 0x102C   | STORE 0x3004, R1           |         100 | [0x3004 (result)] <- 100             |
++-------+----------+----------------------------+-------------+--------------------------------------+
+  [ESTADO FINAL DE MEMORIA TRAS LA EJECUCION]:
+    -> [0x2000] bono         = 45 (Variable)
+    -> [0x2004] valorInicial = 55 (Variable)
+    -> [0x2008] bonoObtenido = 45 (Variable)
+    -> [0x3000] obj          = 1 (Resultado)
+    -> [0x3004] result       = 100 (Resultado)
+
++--------------------------------------------------------------------------------------+
+| RESUMEN INTEGRAL DE COMPILACION (TODAS LAS FASES COMPLETADAS)                        |
++------------------------------------+-------------------------------------------------+
+| Fase del Compilador                | Estado y Resultado                              |
++------------------------------------+-------------------------------------------------+
+| 1. Analisis Lexico                 | [OK] 47 tokens reconocidos (0 errores)          |
+| 2. Analisis Sintactico y Semantico | [OK] 5 simbolo(s) validados en Tabla            |
+| 3. Codigo Intermedio (TAC)         | [OK] 9 tuplas de 3 direcciones generadas        |
+| 4. Optimizacion de Codigo (TAC)    | [OK] 9 -> 9 tuplas (0 optimizaciones)           |
+| 5. Codigo Maquina y Direcciones    | [OK] 12 instrucciones RISC direccionadas        |
+| 6. Archivo Ejecutable y CPU        | [OK] Generado y ejecutado: ejecutable_poo.rpe   |
++------------------------------------+-------------------------------------------------+
+
+================================================================================
+  CASO 5 (PRUEBA INVALIDA): DETECCION DE ERRORES LEXICOS
+================================================================================
+
+[FASE 1] CODIGO FUENTE DE ENTRADA:
++------+------------------------------------------------------------------------+
+| Lin. | Codigo Fuente C++                                                      |
++------+------------------------------------------------------------------------+
+|    1 | // Caso 5: Deteccion de Errores Lexicos                                |
+|    2 | int 123variableMalFormada = 10;                                        |
+|    3 | float piInvalido = 3.14.159;                                           |
+|    4 | int costo$ = 50 @ 2;                                                   |
+|    5 | string textoSinCerrar = "Cadena abierta sin comillas;                  |
++------+------------------------------------------------------------------------+
+
+[FASE 2] ANALISIS LEXICO ( ESCANER DE TOKENS ):
+
++------------------------------------------------------------------------------+
+| TABLA DE TOKENS GENERADOS POR EL ANALIZADOR LEXICO                           |
++------+--------+---------+--------------------------+-------------------------+
+| No.  | Linea  | Columna | Tipo de Token            | Lexema / Valor          |
++------+--------+---------+--------------------------+-------------------------+
+|   1  |      2 |       1 | PALABRA_CLAVE            | int                     |
+|   2  |      2 |      27 | OPERADOR_ASIGNACION      | =                       |
+|   3  |      2 |      29 | ENTERO                   | 10                      |
+|   4  |      2 |      31 | SIMBOLO                  | ;                       |
+|   5  |      3 |       1 | PALABRA_CLAVE            | float                   |
+|   6  |      3 |       7 | IDENTIFICADOR            | piInvalido              |
+|   7  |      3 |      18 | OPERADOR_ASIGNACION      | =                       |
+|   8  |      3 |      28 | SIMBOLO                  | ;                       |
+|   9  |      4 |       1 | PALABRA_CLAVE            | int                     |
+|  10  |      4 |       5 | IDENTIFICADOR            | costo                   |
+|  11  |      4 |      12 | OPERADOR_ASIGNACION      | =                       |
+|  12  |      4 |      14 | ENTERO                   | 50                      |
+|  13  |      4 |      19 | ENTERO                   | 2                       |
+|  14  |      4 |      20 | SIMBOLO                  | ;                       |
+|  15  |      5 |       1 | PALABRA_CLAVE            | string                  |
+|  16  |      5 |       8 | IDENTIFICADOR            | textoSinCerrar          |
+|  17  |      5 |      23 | OPERADOR_ASIGNACION      | =                       |
++------+--------+---------+--------------------------+-------------------------+
+  [+] Total de tokens reconocidos: 17
+
++------------------------------------------------------------------------------------------+
+| [!] TABLA DE ERRORES LEXICOS DETECTADOS                                                  |
++------+-------+---------+--------------------+--------------------------------------------+
+| No.  | Linea | Columna | Lexema Invalido    | Diagnostico Lexico                         |
++------+-------+---------+--------------------+--------------------------------------------+
+|   1  |     2 |       5 | 123variableMalF... | Identificador mal formado (inicia con n... |
+|   2  |     3 |      20 | 3.14.159           | Literal numerico incorrecto (multiples ... |
+|   3  |     4 |      10 | $                  | Caracter no reconocido                     |
+|   4  |     4 |      17 | @                  | Caracter no reconocido                     |
+|   5  |     5 |      25 | "Cadena abierta... | Cadena mal formada (falta cierre de com... |
++------+-------+---------+--------------------+--------------------------------------------+
+  [X] Compilacion detenida en Fase 2 por errores lexicos (5 error(es)).
+
+================================================================================
+  CASO 6 (PRUEBA INVALIDA): DETECCION DE ERRORES SINTACTICOS Y SEMANTICOS
+================================================================================
+
+[FASE 1] CODIGO FUENTE DE ENTRADA:
++------+------------------------------------------------------------------------+
+| Lin. | Codigo Fuente C++                                                      |
++------+------------------------------------------------------------------------+
+|    1 | // Caso 6: Deteccion de Errores Sintacticos y Semanticos               |
+|    2 | int a = 20;                                                            |
+|    3 | int a = 40;                                                            |
+|    4 | int textoEnEntero = "incompatible";                                    |
+|    5 | int divCero = a / 0;                                                   |
+|    6 | if (a) {                                                               |
+|    7 |     result = variableFantasma + 1;                                     |
+|    8 | }                                                                      |
+|    9 | break;                                                                 |
+|   10 | return 10;                                                             |
++------+------------------------------------------------------------------------+
+
+[FASE 2] ANALISIS LEXICO ( ESCANER DE TOKENS ):
+
++------------------------------------------------------------------------------+
+| TABLA DE TOKENS GENERADOS POR EL ANALIZADOR LEXICO                           |
++------+--------+---------+--------------------------+-------------------------+
+| No.  | Linea  | Columna | Tipo de Token            | Lexema / Valor          |
++------+--------+---------+--------------------------+-------------------------+
+|   1  |      2 |       1 | PALABRA_CLAVE            | int                     |
+|   2  |      2 |       5 | IDENTIFICADOR            | a                       |
+|   3  |      2 |       7 | OPERADOR_ASIGNACION      | =                       |
+|   4  |      2 |       9 | ENTERO                   | 20                      |
+|   5  |      2 |      11 | SIMBOLO                  | ;                       |
+|   6  |      3 |       1 | PALABRA_CLAVE            | int                     |
+|   7  |      3 |       5 | IDENTIFICADOR            | a                       |
+|   8  |      3 |       7 | OPERADOR_ASIGNACION      | =                       |
+|   9  |      3 |       9 | ENTERO                   | 40                      |
+|  10  |      3 |      11 | SIMBOLO                  | ;                       |
+|  11  |      4 |       1 | PALABRA_CLAVE            | int                     |
+|  12  |      4 |       5 | IDENTIFICADOR            | textoEnEntero           |
+|  13  |      4 |      19 | OPERADOR_ASIGNACION      | =                       |
+|  14  |      4 |      21 | CADENA                   | "incompatible"          |
+|  15  |      4 |      35 | SIMBOLO                  | ;                       |
+|  16  |      5 |       1 | PALABRA_CLAVE            | int                     |
+|  17  |      5 |       5 | IDENTIFICADOR            | divCero                 |
+|  18  |      5 |      13 | OPERADOR_ASIGNACION      | =                       |
+|  19  |      5 |      15 | IDENTIFICADOR            | a                       |
+|  20  |      5 |      17 | OPERADOR_ARITMETICO      | /                       |
+|  21  |      5 |      19 | ENTERO                   | 0                       |
+|  22  |      5 |      20 | SIMBOLO                  | ;                       |
+|  23  |      6 |       1 | PALABRA_CLAVE            | if                      |
+|  24  |      6 |       4 | SIMBOLO                  | (                       |
+|  25  |      6 |       5 | IDENTIFICADOR            | a                       |
+|  26  |      6 |       6 | SIMBOLO                  | )                       |
+|  27  |      6 |       8 | SIMBOLO                  | {                       |
+|  28  |      7 |       5 | IDENTIFICADOR            | result                  |
+|  29  |      7 |      12 | OPERADOR_ASIGNACION      | =                       |
+|  30  |      7 |      14 | IDENTIFICADOR            | variableFantasma        |
+|  31  |      7 |      31 | OPERADOR_ARITMETICO      | +                       |
+|  32  |      7 |      33 | ENTERO                   | 1                       |
+|  33  |      7 |      34 | SIMBOLO                  | ;                       |
+|  34  |      8 |       1 | SIMBOLO                  | }                       |
+|  35  |      9 |       1 | PALABRA_CLAVE            | break                   |
+|  36  |      9 |       6 | SIMBOLO                  | ;                       |
+|  37  |     10 |       1 | PALABRA_CLAVE            | return                  |
+|  38  |     10 |       8 | ENTERO                   | 10                      |
+|  39  |     10 |      10 | SIMBOLO                  | ;                       |
++------+--------+---------+--------------------------+-------------------------+
+  [+] Total de tokens reconocidos: 39
+  [+] Fase Lexica exitosa: 0 errores lexicos (39 tokens validos).
+
+[FASE 3] ANALISIS SINTACTICO, SEMANTICO Y TABLA DE SIMBOLOS:
+
++--------------------------------------------------------------------------------------+
+| TABLA DE SIMBOLOS SEMANTICA (VARIABLES, OBJETOS, CLASES Y METODOS)                   |
++------+----------------------+--------------+------------+-------+-------+------------+
+| No.  | Identificador        | Tipo de Dato | Alcance    | Linea | Col.  | Clase/Ref  |
++------+----------------------+--------------+------------+-------+-------+------------+
+|   1  | a                    | int          | global     |     2 |     5 | --         |
+|   2  | textoEnEntero        | int          | global     |     4 |     5 | --         |
+|   3  | divCero              | int          | global     |     5 |     5 | --         |
++------+----------------------+--------------+------------+-------+-------+------------+
+
++------------------------------------------------------------------------------------------+
+| [!] TABLA DE ERRORES SINTACTICOS Y SEMANTICOS DETECTADOS                                 |
++------+--------------+-------+---------+--------------------------------------------------+
+| No.  | Categoria    | Linea | Columna | Diagnostico                                      |
++------+--------------+-------+---------+--------------------------------------------------+
+|   1  | Semantico    |     3 |       5 | El identificador 'a' ya ha sido declarado en ... |
+|   2  | Semantico    |     4 |       5 | Tipo de dato incompatible en la asignacion a ... |
+|   3  | Semantico    |     5 |      17 | Division por cero detectada.                     |
+|   4  | Semantico    |     6 |       1 | La condicion del 'if' debe ser de tipo boolea... |
+|   5  | Semantico    |     7 |       5 | Identificador 'result' no declarado.             |
+|   6  | Semantico    |     7 |      14 | Identificador 'variableFantasma' no declarado.   |
+|   7  | Semantico    |     7 |      31 | No se puede aplicar el operador aritmetico '+... |
+|   8  | Semantico    |     7 |       5 | Identificador 'result' no declarado.             |
+|   9  | Semantico    |     9 |       1 | La sentencia 'break' solo puede usarse dentro... |
+|  10  | Semantico    |    10 |       1 | Sentencia 'return' fuera del cuerpo de un met... |
++------+--------------+-------+---------+--------------------------------------------------+
+  [!] [Semantico] Linea 3, Columna 5: El identificador 'a' ya ha sido declarado en este ambito.
+  [!] [Semantico] Linea 4, Columna 5: Tipo de dato incompatible en la asignacion a 'textoEnEntero' (esperado: int, recibido: string).
+  [!] [Semantico] Linea 5, Columna 17: Division por cero detectada.
+  [!] [Semantico] Linea 6, Columna 1: La condicion del 'if' debe ser de tipo boolean (recibido: int).
+  [!] [Semantico] Linea 7, Columna 5: Identificador 'result' no declarado.
+  [!] [Semantico] Linea 7, Columna 14: Identificador 'variableFantasma' no declarado.
+  [!] [Semantico] Linea 7, Columna 31: No se puede aplicar el operador aritmetico '+' a tipos incompatibles.
+  [!] [Semantico] Linea 7, Columna 5: Identificador 'result' no declarado.
+  [!] [Semantico] Linea 9, Columna 1: La sentencia 'break' solo puede usarse dentro de un bucle o estructura 'switch'.
+  [!] [Semantico] Linea 10, Columna 1: Sentencia 'return' fuera del cuerpo de un metodo.
+  [X] Compilacion detenida en Fase 3 por errores sintacticos/semanticos (10 error(es)).
+
+================================================================================
+  HISTORIAL DE PRACTICAS REVISADAS (ACTIVIDADES 12 Y 13)
+================================================================================
+
+>>> [ACTIVIDAD 12] PRUEBA DE LAS 4 REGLAS DE OPTIMIZACION DE CODIGO INTERMEDIO:
+
++------------------------------------------------------------------------------+
+| CODIGO INTERMEDIO ORIGINAL (ANTES DE OPTIMIZAR)                              |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion TAC (Tupla)      | Descripcion / Comentario               |
++------+------------------------------+----------------------------------------+
+|   1  | t1 = a + b                   | Suma inicial de a + b                  |
+|   2  | t2 = a + b                   | Calculo repetido de a + b (Regla 3)    |
+|   3  | basura = 999                 | Variable nunca utilizada (Regla 2)     |
+|   4  | temp = t1                    | Asignacion temporal intermedia (Reg... |
+|   5  | temp = t2                    | Sobrescritura de temp sin lectura p... |
+|   6  | goto L_SALIDA                | Salto incondicional hacia L_SALIDA ... |
+|   7  | codigoMuerto = 123           | Instruccion inalcanzable tras goto ... |
+|   8  | L_SALIDA:                    | Etiqueta destino del salto             |
+|   9  | result = temp                | Copia final a result (Regla 4)         |
++------+------------------------------+----------------------------------------+
+
++----------------------------------------------------------------------------------------------------+
+| BITACORA DE REGLAS DE OPTIMIZACION APLICADAS                                                       |
++-----------------------------------+----------------------------------------------------------------+
+| Regla Aplicada                    | Detalle de la Transformacion                                   |
++-----------------------------------+----------------------------------------------------------------+
+| Regla 1: Codigo Muerto (Saltos)   | Tupla: codigoMuerto = 123                                      |
+|                                   | -> Eliminada tras 'goto L_SALIDA' (inaccesible antes de 'L_... |
++-----------------------------------+----------------------------------------------------------------+
+| Regla 3: Calculo Repetido         | Tupla: t2 = a + b                                              |
+|                                   | -> Reutiliza 't1' para 'a + b' y elimina 't2'                  |
++-----------------------------------+----------------------------------------------------------------+
+| Regla 4: Asignacion Innecesaria   | Tupla: temp = t1                                               |
+|                                   | -> Eliminada porque 'temp' es sobrescrita en 'temp = t1' si... |
++-----------------------------------+----------------------------------------------------------------+
+| Regla 2: Variable No Utilizada    | Tupla: basura = 999                                            |
+|                                   | -> Eliminada porque la variable 'basura' nunca es leida en ... |
++-----------------------------------+----------------------------------------------------------------+
+
++------------------------------------------------------------------------------+
+| CODIGO INTERMEDIO OPTIMIZADO (DESPUES DE OPTIMIZAR)                          |
++------+------------------------------+----------------------------------------+
+| No.  | Instruccion TAC (Tupla)      | Descripcion / Comentario               |
++------+------------------------------+----------------------------------------+
+|   1  | t1 = a + b                   | Suma inicial de a + b                  |
+|   2  | temp = t1                    | Sobrescritura de temp sin lectura p... |
+|   3  | goto L_SALIDA                | Salto incondicional hacia L_SALIDA ... |
+|   4  | L_SALIDA:                    | Etiqueta destino del salto             |
+|   5  | result = temp                | Copia final a result (Regla 4)         |
++------+------------------------------+----------------------------------------+
+  [METRICAS DE OPTIMIZACION]: Instrucciones originales: 9 | Instrucciones optimizadas: 5 | Reduccion: 4 tupla(s) (44.4%)
 
 ================================================================================
   ACTIVIDAD 13.- GENERACION DE CODIGO (CODIGO MAQUINA Y EJECUCION) - C++
@@ -142,35 +2306,51 @@ Anguiano Garcia Angel Yahir Guadalupe, Figueroa Robles Axel Israel, Molina Alvar
 ================================================================================
 
 [FASE 1] CODIGO FUENTE DE ENTRADA:
---------------------------------------------------------------------------------
++------+------------------------------------------------------------------------+
+| Lin. | Codigo Fuente C++                                                      |
++------+------------------------------------------------------------------------+
+|    1 |                                                                        |
+|    2 |         int a = 12;                                                    |
+|    3 |         int b = 8;                                                     |
+|    4 |         int c = 4;                                                     |
+|    5 |                                                                        |
+|    6 |         // Variable sin uso (sera limpiada en fase de optimizacion ... |
+|    7 |         int basura = 777;                                              |
+|    8 |                                                                        |
+|    9 |         // Expresion aritmetica combinada                              |
+|   10 |         int suma = a + b;                                              |
+|   11 |         int producto = suma * c;                                       |
+|   12 |                                                                        |
+|   13 |         // Salto con codigo muerto intermedio                          |
+|   14 |         goto L_CALCULO_FINAL;                                          |
+|   15 |         a = 999;                                                       |
+|   16 |         L_CALCULO_FINAL:                                               |
+|   17 |                                                                        |
+|   18 |         int result = producto - 10;                                    |
+|   19 |                                                                        |
++------+------------------------------------------------------------------------+
 
-        int a = 12;
-        int b = 8;
-        int c = 4;
+[FASE 2] ANALISIS LEXICO ( ESCANER DE TOKENS ):
+  [+] Fase Lexica exitosa: 0 errores lexicos (50 tokens validos).
 
-        // Variable sin uso (sera limpiada en fase de optimizacion TAC)
-        int basura = 777;
+[FASE 3] ANALISIS SINTACTICO, SEMANTICO Y TABLA DE SIMBOLOS:
 
-        // Expresion aritmetica combinada
-        int suma = a + b;
-        int producto = suma * c;
++--------------------------------------------------------------------------------------+
+| TABLA DE SIMBOLOS SEMANTICA (VARIABLES, OBJETOS, CLASES Y METODOS)                   |
++------+----------------------+--------------+------------+-------+-------+------------+
+| No.  | Identificador        | Tipo de Dato | Alcance    | Linea | Col.  | Clase/Ref  |
++------+----------------------+--------------+------------+-------+-------+------------+
+|   1  | a                    | int          | global     |     2 |    13 | --         |
+|   2  | b                    | int          | global     |     3 |    13 | --         |
+|   3  | c                    | int          | global     |     4 |    13 | --         |
+|   4  | basura               | int          | global     |     7 |    13 | --         |
+|   5  | suma                 | int          | global     |    10 |    13 | --         |
+|   6  | producto             | int          | global     |    11 |    13 | --         |
+|   7  | result               | int          | global     |    18 |    13 | --         |
++------+----------------------+--------------+------------+-------+-------+------------+
+  [+] Fase Sintactica y Semantica exitosa: 0 errores detectados.
 
-        // Salto con codigo muerto intermedio
-        goto L_CALCULO_FINAL;
-        a = 999;
-        L_CALCULO_FINAL:
-
-        int result = producto - 10;
-    
---------------------------------------------------------------------------------
-
-[FASE 2] ANALISIS LEXICO:
-  [+] Analisis lexico completado sin errores (50 tokens generados).
-
-[FASE 3] ANALISIS SINTACTICO Y SEMANTICO:
-  [+] Validacion sintactica y semantica exitosa (0 errores).
-
-[FASE 4] GENERACION Y OPTIMIZACION DE CODIGO INTERMEDIO (TAC):
+[FASE 4 Y 5] GENERACION Y OPTIMIZACION DE CODIGO INTERMEDIO (3 DIRECCIONES - TAC):
 
 +------------------------------------------------------------------------------+
 | CODIGO INTERMEDIO ORIGINAL (ANTES DE OPTIMIZAR)                              |
@@ -223,7 +2403,7 @@ Anguiano Garcia Angel Yahir Guadalupe, Figueroa Robles Axel Israel, Molina Alvar
 +------+------------------------------+----------------------------------------+
   [METRICAS DE OPTIMIZACION]: Instrucciones originales: 13 | Instrucciones optimizadas: 11 | Reduccion: 2 tupla(s) (15.4%)
 
-[FASE 5] GENERACION DE CODIGO MAQUINA, DIRECCIONAMIENTO Y EJECUCION:
+[FASE 6] GENERACION DE CODIGO MAQUINA, DIRECCIONAMIENTO Y EJECUCION EN CPU:
 
 +------------------------------------------------------------------------------+
 | 1.1. CODIGO INTERMEDIO DE ENTRADA (3 DIRECCIONES - TAC)                      |
@@ -414,6 +2594,19 @@ Anguiano Garcia Angel Yahir Guadalupe, Figueroa Robles Axel Israel, Molina Alvar
     -> [0x2010] producto     = 80 (Variable)
     -> [0x3000] result       = 70 (Resultado)
 
++--------------------------------------------------------------------------------------+
+| RESUMEN INTEGRAL DE COMPILACION (TODAS LAS FASES COMPLETADAS)                        |
++------------------------------------+-------------------------------------------------+
+| Fase del Compilador                | Estado y Resultado                              |
++------------------------------------+-------------------------------------------------+
+| 1. Analisis Lexico                 | [OK] 50 tokens reconocidos (0 errores)          |
+| 2. Analisis Sintactico y Semantico | [OK] 7 simbolo(s) validados en Tabla            |
+| 3. Codigo Intermedio (TAC)         | [OK] 13 tuplas de 3 direcciones generadas       |
+| 4. Optimizacion de Codigo (TAC)    | [OK] 13 -> 11 tuplas (2 optimizaciones)         |
+| 5. Codigo Maquina y Direcciones    | [OK] 14 instrucciones RISC direccionadas        |
+| 6. Archivo Ejecutable y CPU        | [OK] Generado y ejecutado: ejecutable_integral_p5.rpe |
++------------------------------------+-------------------------------------------------+
+
 ================================================================================
   PRUEBA 6A (INVALIDA): ERRORES DE TRADUCCION ISA Y DIRECCIONAMIENTO DE MEMORIA
 ================================================================================
@@ -438,24 +2631,48 @@ Anguiano Garcia Angel Yahir Guadalupe, Figueroa Robles Axel Israel, Molina Alvar
 ================================================================================
 
 [FASE 1] CODIGO FUENTE DE ENTRADA:
---------------------------------------------------------------------------------
++------+------------------------------------------------------------------------+
+| Lin. | Codigo Fuente C++                                                      |
++------+------------------------------------------------------------------------+
+|    1 |                                                                        |
+|    2 |         int a = 10;                                                    |
+|    3 |         int b = "texto_incompatible";                                  |
+|    4 |         int c = a / 0;                                                 |
+|    5 |         result = noDeclarada + 5;                                      |
+|    6 |                                                                        |
++------+------------------------------------------------------------------------+
 
-        int a = 10;
-        int b = "texto_incompatible";
-        int c = a / 0;
-        result = noDeclarada + 5;
-    
---------------------------------------------------------------------------------
+[FASE 2] ANALISIS LEXICO ( ESCANER DE TOKENS ):
+  [+] Fase Lexica exitosa: 0 errores lexicos (23 tokens validos).
 
-[FASE 2] ANALISIS LEXICO:
-  [+] Analisis lexico completado sin errores (23 tokens generados).
+[FASE 3] ANALISIS SINTACTICO, SEMANTICO Y TABLA DE SIMBOLOS:
 
-[FASE 3] ANALISIS SINTACTICO Y SEMANTICO:
-  [!] [Semantico] Linea 3, Col 13: Tipo de dato incompatible en la asignacion a 'b' (esperado: int, recibido: string).
-  [!] [Semantico] Linea 4, Col 19: Division por cero detectada.
-  [!] [Semantico] Linea 5, Col 9: Identificador 'result' no declarado.
-  [!] [Semantico] Linea 5, Col 18: Identificador 'noDeclarada' no declarado.
-  [!] [Semantico] Linea 5, Col 30: No se puede aplicar el operador aritmetico '+' a tipos incompatibles.
-  [!] [Semantico] Linea 5, Col 9: Identificador 'result' no declarado.
-  [X] Generacion de codigo maquina abortada por errores sintacticos/semanticos.
-Anguiano Garcia Angel Yahir Guadalupe, Figueroa Robles Axel Israel, Molina Alvarado Alvaro Moises, Torres Martinez Miguel Angel
++--------------------------------------------------------------------------------------+
+| TABLA DE SIMBOLOS SEMANTICA (VARIABLES, OBJETOS, CLASES Y METODOS)                   |
++------+----------------------+--------------+------------+-------+-------+------------+
+| No.  | Identificador        | Tipo de Dato | Alcance    | Linea | Col.  | Clase/Ref  |
++------+----------------------+--------------+------------+-------+-------+------------+
+|   1  | a                    | int          | global     |     2 |    13 | --         |
+|   2  | b                    | int          | global     |     3 |    13 | --         |
+|   3  | c                    | int          | global     |     4 |    13 | --         |
++------+----------------------+--------------+------------+-------+-------+------------+
+
++------------------------------------------------------------------------------------------+
+| [!] TABLA DE ERRORES SINTACTICOS Y SEMANTICOS DETECTADOS                                 |
++------+--------------+-------+---------+--------------------------------------------------+
+| No.  | Categoria    | Linea | Columna | Diagnostico                                      |
++------+--------------+-------+---------+--------------------------------------------------+
+|   1  | Semantico    |     3 |      13 | Tipo de dato incompatible en la asignacion a ... |
+|   2  | Semantico    |     4 |      19 | Division por cero detectada.                     |
+|   3  | Semantico    |     5 |       9 | Identificador 'result' no declarado.             |
+|   4  | Semantico    |     5 |      18 | Identificador 'noDeclarada' no declarado.        |
+|   5  | Semantico    |     5 |      30 | No se puede aplicar el operador aritmetico '+... |
+|   6  | Semantico    |     5 |       9 | Identificador 'result' no declarado.             |
++------+--------------+-------+---------+--------------------------------------------------+
+  [!] [Semantico] Linea 3, Columna 13: Tipo de dato incompatible en la asignacion a 'b' (esperado: int, recibido: string).
+  [!] [Semantico] Linea 4, Columna 19: Division por cero detectada.
+  [!] [Semantico] Linea 5, Columna 9: Identificador 'result' no declarado.
+  [!] [Semantico] Linea 5, Columna 18: Identificador 'noDeclarada' no declarado.
+  [!] [Semantico] Linea 5, Columna 30: No se puede aplicar el operador aritmetico '+' a tipos incompatibles.
+  [!] [Semantico] Linea 5, Columna 9: Identificador 'result' no declarado.
+  [X] Compilacion detenida en Fase 3 por errores sintacticos/semanticos (6 error(es)).

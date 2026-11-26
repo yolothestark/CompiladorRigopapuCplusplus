@@ -104,6 +104,7 @@ public:
     void analizar(const std::vector<Token>& tokensEntrada);
     const std::vector<ErrorSintactico>& obtenerErrores() const;
     const GeneradorCodigoIntermedio& obtenerGenerador() const;
+    const TablaSimbolos& obtenerTablaSimbolos() const { return tablaSimbolos; }
     bool tieneErrores() const;
     void imprimirErrores() const;
     void imprimirCodigoIntermedio() const;

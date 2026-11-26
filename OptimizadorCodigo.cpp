@@ -272,9 +272,22 @@ void OptimizadorCodigo::eliminarCodigoMuertoSaltos(vector<InstruccionTAC>& instr
                 size_t j = i + 1;
                 while (j < posEtiqueta) {
                     InfoTupla infoJ = analizarTupla(instrucciones[j]);
-                    // Si aparece otra etiqueta activa (ej. rama de if-else o case), detener el corte
-                    if (infoJ.esEtiqueta && etiquetasReferenciadasCondicionalmente.count(infoJ.etiqueta)) {
-                        break;
+                    // Si aparece otra etiqueta activa (ej. rama de if-else, default o case), detener el corte
+                    if (infoJ.esEtiqueta) {
+                        bool referenciadaPorOtro = etiquetasReferenciadasCondicionalmente.count(infoJ.etiqueta) > 0;
+                        if (!referenciadaPorOtro) {
+                            for (size_t m = 0; m < n; ++m) {
+                                if (m == i) continue;
+                                InfoTupla infoM = analizarTupla(instrucciones[m]);
+                                if (infoM.esGotoIncondicional && infoM.etiqueta == infoJ.etiqueta) {
+                                    referenciadaPorOtro = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (referenciadaPorOtro) {
+                            break;
+                        }
                     }
                     if (!infoJ.esSeccion) {
                         bitacora.push_back({
