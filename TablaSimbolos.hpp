@@ -3,6 +3,7 @@
 // 2. Figueroa Robles Axel Israel
 // 3. Molina Alvarado Alvaro Moises
 // 4. Torres Martinez Miguel Angel
+//Prueba Sincronizacion
 
 #ifndef TABLASIMBOLOS_HPP
 #define TABLASIMBOLOS_HPP
