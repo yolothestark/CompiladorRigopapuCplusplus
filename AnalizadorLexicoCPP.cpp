@@ -11,6 +11,7 @@
 #include <vector>
 #include <iomanip>
 #include <unordered_map>
+#include <cstdlib>
 #include "AnalizadorLexico.h"
 #include "AnalizadorSintactico.h"
 #include "GeneradorCodigoIntermedio.hpp"
@@ -24,6 +25,52 @@ using namespace std;
 // ============================================================================
 // Funciones Auxiliares de Impresión para el Compilador Unificado
 // ============================================================================
+
+// Tee buffer para capturar en archivo exactamente lo que sale en la terminal
+// y poder abrirlo en otra ventana/pestaña cuando el usuario lo pida.
+class DualStreamBuffer : public streambuf {
+private:
+    streambuf* consolaBuf;
+    streambuf* archivoBuf;
+public:
+    DualStreamBuffer(streambuf* c, streambuf* a) : consolaBuf(c), archivoBuf(a) {}
+protected:
+    int overflow(int c) override {
+        if (c == EOF) return !EOF;
+        int r1 = consolaBuf ? consolaBuf->sputc(static_cast<char>(c)) : c;
+        int r2 = archivoBuf ? archivoBuf->sputc(static_cast<char>(c)) : c;
+        return (r1 == EOF || r2 == EOF) ? EOF : c;
+    }
+    int sync() override {
+        int r1 = consolaBuf ? consolaBuf->pubsync() : 0;
+        int r2 = archivoBuf ? archivoBuf->pubsync() : 0;
+        return (r1 == 0 && r2 == 0) ? 0 : -1;
+    }
+};
+
+void pausarYOfrecerOtraVentana(const string& archivoReporte, const string& archivoEjecutable = "") {
+    cout << "\n+------------------------------------------------------------------------------+\n";
+    cout << "| [ACCIONES DE VISUALIZACION]                                                  |\n";
+    cout << "|  * Presione [ENTER] para regresar al Menu Principal.                         |\n";
+    cout << "|  * Escriba  [V] + ENTER para abrir esta salida de terminal en otra pestaña.  |\n";
+    if (!archivoEjecutable.empty()) {
+        cout << "|  * Escriba  [E] + ENTER para abrir el ejecutable (" << left << setw(23) << archivoEjecutable << ")   |\n";
+    }
+    cout << "+------------------------------------------------------------------------------+\n";
+    cout << "  Accion [Enter / V" << (archivoEjecutable.empty() ? "" : " / E") << "]: ";
+
+    string resp;
+    if (!getline(cin, resp)) return;
+    if (!resp.empty() && resp.back() == '\r') resp.pop_back();
+
+    if (resp == "v" || resp == "V") {
+        string cmd = "start notepad.exe \"" + archivoReporte + "\"";
+        system(cmd.c_str());
+    } else if ((resp == "e" || resp == "E") && !archivoEjecutable.empty()) {
+        string cmd = "start notepad.exe \"" + archivoEjecutable + "\"";
+        system(cmd.c_str());
+    }
+}
 
 void imprimirCodigoFuenteNumerado(const string& codigoFuente) {
     cout << "+------+------------------------------------------------------------------------+\n";
@@ -678,7 +725,10 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    // Menú principal interactivo para presentar al profesor
+    // Configurar ventana de consola para uso directo al abrir desde la carpeta
+    SetConsoleTitleA("Compilador Unificado C++ - Equipo RigoPapu (Traductores de Lenguajes)");
+
+    // Menú principal interactivo para presentar al profesor o abrir desde la carpeta
     while (true) {
         cout << "\n+==============================================================================+\n";
         cout << "|                   MENU PRINCIPAL - COMPILADOR UNIFICADO C++                  |\n";
@@ -689,9 +739,11 @@ int main(int argc, char* argv[]) {
         cout << "|  [4] Galeria de Casos (if-else, while, switch, clases/POO, errores)          |\n";
         cout << "|  [5] Ejecutar Pruebas Revisadas por el Profesor (Actividades 12 y 13)        |\n";
         cout << "|  [6] Ejecutar Demostracion Completa + Galeria + Actividades Anteriores       |\n";
+        cout << "|  [7] Abrir Ultima Salida de Terminal en Otra Pestaña / Ventana (Notepad)     |\n";
+        cout << "|  [8] Abrir Nueva Ventana de Terminal con este Menu Interactivo               |\n";
         cout << "|  [0] Salir                                                                   |\n";
         cout << "+==============================================================================+\n";
-        cout << "  Seleccione una opcion [0-6]: ";
+        cout << "  Seleccione una opcion [0-8]: ";
 
         string entrada;
         if (!getline(cin, entrada)) {
@@ -710,21 +762,63 @@ int main(int argc, char* argv[]) {
             cout << "\n  [+] Saliendo del Compilador C++. ¡Exito en su presentacion!\n";
             break;
         } else if (opcion == 1) {
+            ofstream archReporte("ultima_salida_terminal.txt");
+            streambuf* bufOriginal = cout.rdbuf();
+            DualStreamBuffer dualBuf(bufOriginal, archReporte.rdbuf());
+            cout.rdbuf(&dualBuf);
+
             ejecutarDemostracionMaestroIntegral();
+
+            cout.rdbuf(bufOriginal);
+            archReporte.close();
+            pausarYOfrecerOtraVentana("ultima_salida_terminal.txt", "ejecutable_maestro_integral.rpe");
         } else if (opcion == 2) {
             compilarDesdeConsolaInteractiva();
+            pausarYOfrecerOtraVentana("salida_ejecucion.txt", "ejecutable_consola.rpe");
         } else if (opcion == 3) {
             compilarDesdeArchivoExterno("programa_prueba.txt");
+            pausarYOfrecerOtraVentana("salida_ejecucion.txt", "ejecutable_archivo.rpe");
         } else if (opcion == 4) {
             menuGaleriaCasos();
         } else if (opcion == 5) {
+            ofstream archReporte("ultima_salida_terminal.txt");
+            streambuf* bufOriginal = cout.rdbuf();
+            DualStreamBuffer dualBuf(bufOriginal, archReporte.rdbuf());
+            cout.rdbuf(&dualBuf);
+
             ejecutarPruebasActividadesAnteriores();
+
+            cout.rdbuf(bufOriginal);
+            archReporte.close();
+            pausarYOfrecerOtraVentana("ultima_salida_terminal.txt", "ejecutable_integral_p5.rpe");
         } else if (opcion == 6) {
+            ofstream archReporte("ultima_salida_terminal.txt");
+            streambuf* bufOriginal = cout.rdbuf();
+            DualStreamBuffer dualBuf(bufOriginal, archReporte.rdbuf());
+            cout.rdbuf(&dualBuf);
+
             ejecutarDemostracionMaestroIntegral();
             for (int c = 1; c <= 6; ++c) ejecutarCasoGaleria(c);
             ejecutarPruebasActividadesAnteriores();
+
+            cout.rdbuf(bufOriginal);
+            archReporte.close();
+            pausarYOfrecerOtraVentana("ultima_salida_terminal.txt", "ejecutable_maestro_integral.rpe");
+        } else if (opcion == 7) {
+            ifstream check("ultima_salida_terminal.txt");
+            if (check.good()) {
+                check.close();
+                system("start notepad.exe \"ultima_salida_terminal.txt\"");
+            } else {
+                check.close();
+                system("start notepad.exe \"salida_ejecucion.txt\"");
+            }
+            cout << "  [+] Se abrio la salida de terminal en una ventana/pestaña externa.\n";
+        } else if (opcion == 8) {
+            system("start \"Compilador Unificado C++ - Equipo RigoPapu\" cmd /k \"AnalizadorLexicoCPP.exe\"");
+            cout << "  [+] Se abrio una nueva ventana independiente con el Menu Interactivo.\n";
         } else {
-            cout << "  [!] Opcion invalida. Por favor ingrese un numero entre 0 y 6.\n";
+            cout << "  [!] Opcion invalida. Por favor ingrese un numero entre 0 y 8.\n";
         }
     }
 
