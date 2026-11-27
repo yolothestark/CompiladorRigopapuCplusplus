@@ -678,72 +678,179 @@ void compilarDesdeArchivoExterno(const string& rutaPorDefecto = "programa_prueba
 }
 
 // ============================================================================
-// Función Principal (Menú Interactivo Unificado + Soporte de Argumentos CLI)
+// Función Principal (Menú Visual Limpio: Mostrar Terminal, Limpiar Terminal, Errores)
 // ============================================================================
+void activarColoresConsola() {
+    HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+    if (hOut != INVALID_HANDLE_VALUE) {
+        DWORD dwMode = 0;
+        if (GetConsoleMode(hOut, &dwMode)) {
+            dwMode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING;
+            SetConsoleMode(hOut, dwMode);
+        }
+    }
+}
+
+void imprimirEncabezadoBonito() {
+    cout << "\033[1;36m";
+    cout << "\n  ╔══════════════════════════════════════════════════════════════════════════════╗\n";
+    cout << "  ║            COMPILADOR UNIFICADO C++ — TRADUCTORES DE LENGUAJES               ║\n";
+    cout << "  ║                              EQUIPO RIGOPAPU                                 ║\n";
+    cout << "  ╠══════════════════════════════════════════════════════════════════════════════╣\n";
+    cout << "  ║  \033[0;37mIntegrantes:\033[1;36m                                                                ║\n";
+    cout << "  ║   \033[1;32m•\033[0;37m Anguiano Garcia Angel Yahir Guadalupe                                    \033[1;36m║\n";
+    cout << "  ║   \033[1;32m•\033[0;37m Figueroa Robles Axel Israel                                              \033[1;36m║\n";
+    cout << "  ║   \033[1;32m•\033[0;37m Molina Alvarado Alvaro Moises                                            \033[1;36m║\n";
+    cout << "  ║   \033[1;32m•\033[0;37m Torres Martinez Miguel Angel                                             \033[1;36m║\n";
+    cout << "  ╚══════════════════════════════════════════════════════════════════════════════╝\033[0m\n";
+}
+
+void ejecutarSeccionErrores() {
+    cout << "\033[1;31m";
+    cout << "\n================================================================================" << endl;
+    cout << "  MODULO DE DETECCION Y REPORTE DE ERRORES DEL COMPILADOR C++" << endl;
+    cout << "================================================================================\033[0m" << endl;
+
+    // 1. Errores Léxicos
+    ejecutarCasoGaleria(5);
+
+    // 2. Errores Sintácticos y Semánticos
+    ejecutarCasoGaleria(6);
+
+    // 3. Errores de Código Máquina y Direccionamiento (Prueba 6A y 6B de Actividad 13)
+    cout << "\n================================================================================" << endl;
+    cout << "  PRUEBA 6A (INVALIDA): ERRORES DE TRADUCCION ISA Y DIRECCIONAMIENTO DE MEMORIA" << endl;
+    cout << "================================================================================" << endl;
+    vector<InstruccionTAC> casoInvalidoMaquina = {
+        {"t1 = a @ b", "Error: Operador '@' no existe en el conjunto de instrucciones de la ALU", false},
+        {"t2 = t1 / 0", "Error: Division por cero al mapear instruccion DIV R1, 0", false},
+        {"goto L_NO_DECLARADA", "Error: Salto JMP hacia una etiqueta sin direccion en 0x1000+", false},
+        {"123invalido = t2", "Error: Simbolo de destino invalido para la Tabla de Simbolos (0x2000+)", false}
+    };
+    GeneradorCodigoMaquina genInvalido;
+    if (!genInvalido.generarDesdeTAC(casoInvalidoMaquina)) {
+        genInvalido.imprimirErrores();
+    }
+
+    string codigoFuenteInvalido = R"(
+        int a = 10;
+        int b = "texto_incompatible";
+        int c = a / 0;
+        result = noDeclarada + 5;
+    )";
+    probarFlujoCompletoGeneracionCodigo(
+        "PRUEBA 6B (INVALIDA): CODIGO FUENTE CON ERRORES QUE IMPIDEN GENERAR EJECUTABLE",
+        codigoFuenteInvalido,
+        "ejecutable_invalido.rpe"
+    );
+}
+
+void ejecutarMostrarTerminalCompleta() {
+    // 1. Flujo integral completo con todas las fases y tablas (Léxico -> Sintáctico -> Semántico -> TAC -> Optimizador -> Máquina -> CPU)
+    ejecutarDemostracionMaestroIntegral();
+
+    // 2. Pruebas válidas de las Actividades 12 y 13 revisadas por el profesor
+    cout << "\n================================================================================" << endl;
+    cout << "  PRUEBAS DE FASES DE OPTIMIZACION Y GENERACION DE CODIGO MAQUINA (ACT. 12 Y 13)" << endl;
+    cout << "================================================================================" << endl;
+
+    vector<InstruccionTAC> casoMapeo = {
+        {"t1 = a + b", "Suma a y b en el temporal t1", false},
+        {"t2 = t1 * c", "Multiplica t1 por c en el temporal t2", false},
+        {"result = t2", "Asigna el resultado final a result", false}
+    };
+    GeneradorCodigoMaquina genMapeo;
+    genMapeo.generarDesdeTAC(casoMapeo, false, {{"a", 4}, {"b", 6}, {"c", 5}});
+    genMapeo.imprimirMapeoInstrucciones();
+
+    vector<InstruccionTAC> casoOptMaquina = {
+        {"t1 = a + b", "Suma inicial de a y b en t1", false},
+        {"t2 = t1 + c", "Suma encadenada de t1 y c en t2", false},
+        {"result = t2", "Almacena t2 en result", false}
+    };
+    GeneradorCodigoMaquina genOptMaquina;
+    genOptMaquina.generarDesdeTAC(casoOptMaquina, true, {{"a", 10}, {"b", 20}, {"c", 30}});
+    genOptMaquina.imprimirOptimizacionInstrucciones();
+
+    vector<InstruccionTAC> casoDirecciones = {
+        {"L1: t1 = a + b", "Etiqueta L1: suma a + b en t1", false},
+        {"L2: t2 = t1 * c", "Etiqueta L2: multiplica t1 * c en t2", false},
+        {"result = t2", "Guarda el resultado final en result", false}
+    };
+    GeneradorCodigoMaquina genDirecciones;
+    genDirecciones.generarDesdeTAC(casoDirecciones, false, {{"a", 10}, {"b", 20}, {"c", 3}});
+    genDirecciones.imprimirAsignacionDireccionesYTablaSimbolos();
+    genDirecciones.configurarEntornoYGenerarEjecutable("programa_ejecutable_p4.rpe", {{"a", 10}, {"b", 20}, {"c", 3}});
+    genDirecciones.imprimirPreparacionYEjecucion("programa_ejecutable_p4.rpe");
+
+    string codigoFuenteIntegral = R"(
+        int a = 12;
+        int b = 8;
+        int c = 4;
+
+        // Variable sin uso (sera limpiada en fase de optimizacion TAC)
+        int basura = 777;
+
+        // Expresion aritmetica combinada
+        int suma = a + b;
+        int producto = suma * c;
+
+        // Salto con codigo muerto intermedio
+        goto L_CALCULO_FINAL;
+        a = 999;
+        L_CALCULO_FINAL:
+
+        int result = producto - 10;
+    )";
+    probarFlujoCompletoGeneracionCodigo(
+        "PRUEBA 5 (VALIDA): PIPELINE COMPLETO DEL COMPILADOR (FUENTE C++ A EJECUTABLE)",
+        codigoFuenteIntegral,
+        "ejecutable_integral_p5.rpe"
+    );
+}
+
 int main(int argc, char* argv[]) {
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
+    activarColoresConsola();
+    SetConsoleTitleA("Compilador Unificado C++ - Equipo RigoPapu");
 
-    cout << "================================================================================" << endl;
-    cout << "  COMPILADOR INTEGRAL C++ (TRADUCTORES DE LENGUAJES) - EQUIPO RIGOPAPU" << endl;
-    cout << "================================================================================" << endl;
-    cout << "  Integrantes del Equipo:" << endl;
-    cout << "    1. Anguiano Garcia Angel Yahir Guadalupe" << endl;
-    cout << "    2. Figueroa Robles Axel Israel" << endl;
-    cout << "    3. Molina Alvarado Alvaro Moises" << endl;
-    cout << "    4. Torres Martinez Miguel Angel" << endl;
-    cout << "================================================================================" << endl;
-
-    // Soporte de ejecución directa por argumentos de línea de comandos
+    // Soporte de ejecución directa por argumentos CLI
     if (argc > 1) {
         string arg = argv[1];
-        if (arg == "--demo") {
-            ejecutarDemostracionMaestroIntegral();
+        if (arg == "--demo" || arg == "--terminal") {
+            imprimirEncabezadoBonito();
+            ejecutarMostrarTerminalCompleta();
             return 0;
-        } else if (arg == "--act13" || arg == "--anterior") {
-            ejecutarPruebasActividadesAnteriores();
+        } else if (arg == "--errores") {
+            imprimirEncabezadoBonito();
+            ejecutarSeccionErrores();
             return 0;
         } else if (arg == "--todo") {
-            ejecutarDemostracionMaestroIntegral();
-            for (int c = 1; c <= 6; ++c) ejecutarCasoGaleria(c);
-            ejecutarPruebasActividadesAnteriores();
+            imprimirEncabezadoBonito();
+            ejecutarMostrarTerminalCompleta();
+            ejecutarSeccionErrores();
             return 0;
-        } else {
-            ifstream arch(arg);
-            if (arch.is_open()) {
-                stringstream buf;
-                buf << arch.rdbuf();
-                arch.close();
-                ejecutarCompiladorUnificado(
-                    "COMPILACION DESDE ARCHIVO: " + arg,
-                    buf.str(),
-                    "ejecutable_cli.rpe",
-                    true
-                );
-                return 0;
-            }
         }
     }
 
-    // Configurar ventana de consola para uso directo al abrir desde la carpeta
-    SetConsoleTitleA("Compilador Unificado C++ - Equipo RigoPapu (Traductores de Lenguajes)");
+    imprimirEncabezadoBonito();
 
-    // Menú principal interactivo para presentar al profesor o abrir desde la carpeta
     while (true) {
-        cout << "\n+==============================================================================+\n";
-        cout << "|                   MENU PRINCIPAL - COMPILADOR UNIFICADO C++                  |\n";
-        cout << "+==============================================================================+\n";
-        cout << "|  [1] Ejecutar Demostracion Integral (Todas las Fases y Tablas en Uno Solo)   |\n";
-        cout << "|  [2] Escribir / Pegar Codigo Fuente C++ en Consola y Compilar Todo           |\n";
-        cout << "|  [3] Compilar Codigo Fuente desde Archivo Externo (ej. programa_prueba.txt)  |\n";
-        cout << "|  [4] Galeria de Casos (if-else, while, switch, clases/POO, errores)          |\n";
-        cout << "|  [5] Ejecutar Pruebas Revisadas por el Profesor (Actividades 12 y 13)        |\n";
-        cout << "|  [6] Ejecutar Demostracion Completa + Galeria + Actividades Anteriores       |\n";
-        cout << "|  [7] Abrir Ultima Salida de Terminal en Otra Pestaña / Ventana (Notepad)     |\n";
-        cout << "|  [8] Abrir Nueva Ventana de Terminal con este Menu Interactivo               |\n";
-        cout << "|  [0] Salir                                                                   |\n";
-        cout << "+==============================================================================+\n";
-        cout << "  Seleccione una opcion [0-8]: ";
+        cout << "\n  \033[1;36m╔══════════════════════════════════════════════════════════════════════════════╗\033[0m\n";
+        cout << "  \033[1;36m║\033[1;37m                         PANEL DE CONTROL DE TERMINAL                         \033[1;36m║\033[0m\n";
+        cout << "  \033[1;36m╠══════════════════════════════════════════════════════════════════════════════╣\033[0m\n";
+        cout << "  \033[1;36m║\033[0m                                                                              \033[1;36m║\033[0m\n";
+        cout << "  \033[1;36m║\033[0m    \033[1;32m[ 1 ]  ▶  MOSTRAR TERMINAL\033[0;37m   (Ejecutar compilador completo y tablas)      \033[1;36m║\033[0m\n";
+        cout << "  \033[1;36m║\033[0m                                                                              \033[1;36m║\033[0m\n";
+        cout << "  \033[1;36m║\033[0m    \033[1;33m[ 2 ]  ✦  LIMPIAR TERMINAL\033[0;37m   (Limpiar pantalla de la consola)             \033[1;36m║\033[0m\n";
+        cout << "  \033[1;36m║\033[0m                                                                              \033[1;36m║\033[0m\n";
+        cout << "  \033[1;36m║\033[0m    \033[1;31m[ 3 ]  ⚠  ERRORES\033[0;37m            (Mostrar deteccion de errores por fase)      \033[1;36m║\033[0m\n";
+        cout << "  \033[1;36m║\033[0m                                                                              \033[1;36m║\033[0m\n";
+        cout << "  \033[1;36m╠══════════════════════════════════════════════════════════════════════════════╣\033[0m\n";
+        cout << "  \033[1;36m║\033[0m    \033[0;90m[ 0 ]  ✕  Salir\033[0m                                                           \033[1;36m║\033[0m\n";
+        cout << "  \033[1;36m╚══════════════════════════════════════════════════════════════════════════════╝\033[0m\n";
+        cout << "\n  \033[1;36m❯\033[0m Seleccione una opcion \033[1;37m[1 - 3 / 0]\033[0m: ";
 
         string entrada;
         if (!getline(cin, entrada)) {
@@ -759,66 +866,20 @@ int main(int argc, char* argv[]) {
         }
 
         if (opcion == 0) {
-            cout << "\n  [+] Saliendo del Compilador C++. ¡Exito en su presentacion!\n";
+            cout << "\n  \033[1;32m[✓] Saliendo del Compilador C++. ¡Exito en su presentacion!\033[0m\n";
             break;
         } else if (opcion == 1) {
-            ofstream archReporte("ultima_salida_terminal.txt");
-            streambuf* bufOriginal = cout.rdbuf();
-            DualStreamBuffer dualBuf(bufOriginal, archReporte.rdbuf());
-            cout.rdbuf(&dualBuf);
-
-            ejecutarDemostracionMaestroIntegral();
-
-            cout.rdbuf(bufOriginal);
-            archReporte.close();
-            pausarYOfrecerOtraVentana("ultima_salida_terminal.txt", "ejecutable_maestro_integral.rpe");
+            cout << "\033[1;32m";
+            ejecutarMostrarTerminalCompleta();
+            cout << "\033[0m";
         } else if (opcion == 2) {
-            compilarDesdeConsolaInteractiva();
-            pausarYOfrecerOtraVentana("salida_ejecucion.txt", "ejecutable_consola.rpe");
+            system("cls");
+            imprimirEncabezadoBonito();
+            cout << "\n  \033[1;33m[✦] Terminal limpiada correctamente.\033[0m\n";
         } else if (opcion == 3) {
-            compilarDesdeArchivoExterno("programa_prueba.txt");
-            pausarYOfrecerOtraVentana("salida_ejecucion.txt", "ejecutable_archivo.rpe");
-        } else if (opcion == 4) {
-            menuGaleriaCasos();
-        } else if (opcion == 5) {
-            ofstream archReporte("ultima_salida_terminal.txt");
-            streambuf* bufOriginal = cout.rdbuf();
-            DualStreamBuffer dualBuf(bufOriginal, archReporte.rdbuf());
-            cout.rdbuf(&dualBuf);
-
-            ejecutarPruebasActividadesAnteriores();
-
-            cout.rdbuf(bufOriginal);
-            archReporte.close();
-            pausarYOfrecerOtraVentana("ultima_salida_terminal.txt", "ejecutable_integral_p5.rpe");
-        } else if (opcion == 6) {
-            ofstream archReporte("ultima_salida_terminal.txt");
-            streambuf* bufOriginal = cout.rdbuf();
-            DualStreamBuffer dualBuf(bufOriginal, archReporte.rdbuf());
-            cout.rdbuf(&dualBuf);
-
-            ejecutarDemostracionMaestroIntegral();
-            for (int c = 1; c <= 6; ++c) ejecutarCasoGaleria(c);
-            ejecutarPruebasActividadesAnteriores();
-
-            cout.rdbuf(bufOriginal);
-            archReporte.close();
-            pausarYOfrecerOtraVentana("ultima_salida_terminal.txt", "ejecutable_maestro_integral.rpe");
-        } else if (opcion == 7) {
-            ifstream check("ultima_salida_terminal.txt");
-            if (check.good()) {
-                check.close();
-                system("start notepad.exe \"ultima_salida_terminal.txt\"");
-            } else {
-                check.close();
-                system("start notepad.exe \"salida_ejecucion.txt\"");
-            }
-            cout << "  [+] Se abrio la salida de terminal en una ventana/pestaña externa.\n";
-        } else if (opcion == 8) {
-            system("start \"Compilador Unificado C++ - Equipo RigoPapu\" cmd /k \"AnalizadorLexicoCPP.exe\"");
-            cout << "  [+] Se abrio una nueva ventana independiente con el Menu Interactivo.\n";
+            ejecutarSeccionErrores();
         } else {
-            cout << "  [!] Opcion invalida. Por favor ingrese un numero entre 0 y 8.\n";
+            cout << "\n  \033[1;31m[!] Opcion no valida. Elija 1 (Mostrar Terminal), 2 (Limpiar Terminal), 3 (Errores) o 0 (Salir).\033[0m\n";
         }
     }
 
