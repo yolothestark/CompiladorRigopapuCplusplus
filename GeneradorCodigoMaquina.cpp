@@ -281,14 +281,13 @@ string mnemonicoDesdeOperador(const string& op) {
     return "CMP";
 }
 
-string comentarioOperacion(const string& mnemonico, const string& op2, const string& op = "") {
+string comentarioOperacion(const string& mnemonico, const string& op2) {
     if (mnemonico == "ADD") return "Sumen el valor de " + op2 + " al registro R1";
     if (mnemonico == "SUB") return "Resten el valor de " + op2 + " al registro R1";
     if (mnemonico == "MUL") return "Multipliquen el valor en R1 por " + op2;
     if (mnemonico == "DIV") return "Dividan el valor en R1 entre " + op2;
     if (mnemonico == "AND") return "Apliquen AND logico de " + op2 + " con R1";
     if (mnemonico == "OR")  return "Apliquen OR logico de " + op2 + " con R1";
-    if (!op.empty()) return "Comparen el valor en R1 (" + op + ") con " + op2;
     return "Comparen el valor en R1 con " + op2;
 }
 
@@ -371,12 +370,10 @@ void GeneradorCodigoMaquina::generarMapeoInstrucciones(const vector<InstruccionT
             if (t.esBinaria) {
                 emitirBase("LOAD", "R1", t.op1, "Carguen el valor de " + t.op1 + " en el registro R1");
                 string mnem = mnemonicoDesdeOperador(t.operador);
-                emitirBase(mnem, "R1", t.op2, comentarioOperacion(mnem, t.op2, t.operador));
+                emitirBase(mnem, "R1", t.op2, comentarioOperacion(mnem, t.op2));
                 emitirBase("STORE", t.lhs, "R1", "Almacenen el resultado temporal en " + t.lhs);
             } else if (t.esCopia) {
-                if (t.op1 != "return_value") {
-                    emitirBase("LOAD", "R1", t.op1, "Carguen el valor de " + t.op1 + " en el registro R1");
-                }
+                emitirBase("LOAD", "R1", t.op1, "Carguen el valor de " + t.op1 + " en el registro R1");
                 emitirBase("STORE", t.lhs, "R1", "Almacenen el resultado en la variable " + t.lhs);
             } else if (t.esCreate) {
                 emitirBase("ALLOC", "R1", t.op1, "Reserven memoria para instancia de " + t.op1);
@@ -429,9 +426,6 @@ void GeneradorCodigoMaquina::generarMapeoInstrucciones(const vector<InstruccionT
             if (!t.etiquetaLinea.empty()) {
                 if (!etiquetaPendiente.empty()) etiquetaPendiente += ",";
                 etiquetaPendiente += t.etiquetaLinea;
-                if (!esTemporalTAC(enR1)) {
-                    enR1.clear();
-                }
             }
             if (t.esSoloEtiqueta) continue;
 
@@ -454,7 +448,7 @@ void GeneradorCodigoMaquina::generarMapeoInstrucciones(const vector<InstruccionT
                     emitirMapeado("LOAD", "R1", opIzq, "Carguen el valor de " + opIzq + " en el registro R1");
                 }
                 string mnem = mnemonicoDesdeOperador(t.operador);
-                emitirMapeado(mnem, "R1", opDer, comentarioOperacion(mnem, opDer, t.operador));
+                emitirMapeado(mnem, "R1", opDer, comentarioOperacion(mnem, opDer));
                 enR1 = t.lhs;
 
                 // Determinar si t.lhs es un temporal efímero consumido inmediatamente en la siguiente tupla
@@ -666,22 +660,12 @@ void GeneradorCodigoMaquina::aplicarOptimizacionInstrucciones(bool modoAcumulaci
     // (JMP L_X seguido inmediatamente por L_X:)
     // ------------------------------------------------------------------------
     {
-        auto contieneEtiqueta = [](const string& listaEtiq, const string& buscada) {
-            if (listaEtiq.empty() || buscada.empty()) return false;
-            stringstream ss(listaEtiq);
-            string item;
-            while (getline(ss, item, ',')) {
-                if (item == buscada) return true;
-            }
-            return false;
-        };
-
         vector<InstruccionMaquina> resultado;
         for (size_t i = 0; i < codigoMaquinaOptimizado.size(); ++i) {
             const auto& inst = codigoMaquinaOptimizado[i];
             if (inst.mnemonico == "JMP" && i + 1 < codigoMaquinaOptimizado.size()) {
                 const string& etiqSig = codigoMaquinaOptimizado[i + 1].etiqueta;
-                if (contieneEtiqueta(etiqSig, inst.op1)) {
+                if (etiqSig == inst.op1) {
                     bitacoraOptimizacion.push_back({
                         "Regla M4: Salto Contiguo Innecesario",
                         "JMP " + inst.op1,
@@ -693,22 +677,21 @@ void GeneradorCodigoMaquina::aplicarOptimizacionInstrucciones(bool modoAcumulaci
             resultado.push_back(inst);
         }
         codigoMaquinaOptimizado = std::move(resultado);
+    }
 
-        // Eliminar NOP final si la etiqueta que tenía ya no es referenciada por ningún salto
-        if (!codigoMaquinaOptimizado.empty() && codigoMaquinaOptimizado.back().mnemonico == "NOP") {
-            string etiqNop = codigoMaquinaOptimizado.back().etiqueta;
-            bool referenciada = false;
-            for (const auto& inst : codigoMaquinaOptimizado) {
-                if ((inst.mnemonico == "JMP" || inst.mnemonico == "JZ" || inst.mnemonico == "JNZ" ||
-                     inst.mnemonico == "JE" || inst.mnemonico == "CALL") &&
-                    contieneEtiqueta(etiqNop, inst.op1)) {
-                    referenciada = true;
-                    break;
-                }
+    // Eliminar NOP final si la etiqueta que tenía ya no es referenciada por ningún salto
+    if (!codigoMaquinaOptimizado.empty() && codigoMaquinaOptimizado.back().mnemonico == "NOP") {
+        string etiqNop = codigoMaquinaOptimizado.back().etiqueta;
+        bool referenciada = false;
+        for (const auto& inst : codigoMaquinaOptimizado) {
+            if ((inst.mnemonico == "JMP" || inst.mnemonico == "JZ" || inst.mnemonico == "JNZ" ||
+                 inst.mnemonico == "JE" || inst.mnemonico == "CALL") && inst.op1 == etiqNop) {
+                referenciada = true;
+                break;
             }
-            if (!referenciada) {
-                codigoMaquinaOptimizado.pop_back();
-            }
+        }
+        if (!referenciada) {
+            codigoMaquinaOptimizado.pop_back();
         }
     }
 }
@@ -746,10 +729,7 @@ uint32_t GeneradorCodigoMaquina::codificarInstruccionBinaria(const InstruccionMa
         addrField = static_cast<uint16_t>(it->second & 0xFFFF);
     } else if (esNumeroLiteral(operandoDir)) {
         regField = 0x11; // Modo inmediato
-        addrField = static_cast<uint16_t>(static_cast<int>(stod(operandoDir)) & 0xFFFF);
-    } else if (operandoDir == "true" || operandoDir == "false") {
-        regField = 0x11; // Modo inmediato booleano
-        addrField = (operandoDir == "true") ? 1 : 0;
+        addrField = static_cast<uint16_t>(stoi(operandoDir) & 0xFFFF);
     }
 
     return (static_cast<uint32_t>(opcode) << 24) |
@@ -912,23 +892,6 @@ bool GeneradorCodigoMaquina::configurarEntornoYGenerarEjecutable(
     int idx = 0;
     int maxCiclos = 250;
     int ciclo = 1;
-    vector<int> pilaLlamadas;
-
-    // Si hay definiciones de subrutinas al inicio (terminadas en RET antes de cualquier CALL),
-    // iniciar el PC en la primera instrucción del flujo principal posterior a las subrutinas.
-    {
-        int ultimoRetPreCall = -1;
-        for (size_t i = 0; i < codigoMaquinaOptimizado.size(); ++i) {
-            if (codigoMaquinaOptimizado[i].mnemonico == "CALL") break;
-            if (codigoMaquinaOptimizado[i].mnemonico == "RET") {
-                ultimoRetPreCall = static_cast<int>(i);
-            }
-        }
-        if (ultimoRetPreCall >= 0 && ultimoRetPreCall + 1 < static_cast<int>(codigoMaquinaOptimizado.size())) {
-            idx = ultimoRetPreCall + 1;
-            cabecera.puntoEntrada = codigoMaquinaOptimizado[idx].direccionMemoria;
-        }
-    }
 
     unordered_map<uint32_t, int> dirAIndice;
     for (size_t i = 0; i < codigoMaquinaOptimizado.size(); ++i) {
@@ -936,8 +899,6 @@ bool GeneradorCodigoMaquina::configurarEntornoYGenerarEjecutable(
     }
 
     auto obtenerValorOperando = [&](const string& opSimbolico) -> int {
-        if (opSimbolico == "true") return 1;
-        if (opSimbolico == "false") return 0;
         if (esNumeroLiteral(opSimbolico)) {
             return static_cast<int>( stod(opSimbolico) );
         }
@@ -977,17 +938,6 @@ bool GeneradorCodigoMaquina::configurarEntornoYGenerarEjecutable(
             int val = obtenerValorOperando(inst.op2);
             if (val != 0) R1 /= val;
             cambioMem = "R1 <- R1 / " + to_string(val) + " = " + to_string(R1);
-        } else if (inst.mnemonico == "AND") {
-            int val = obtenerValorOperando(inst.op2);
-            R1 = (R1 != 0 && val != 0) ? 1 : 0;
-            cambioMem = "R1 <- R1 AND " + to_string(val) + " = " + to_string(R1);
-        } else if (inst.mnemonico == "OR") {
-            int val = obtenerValorOperando(inst.op2);
-            R1 = (R1 != 0 || val != 0) ? 1 : 0;
-            cambioMem = "R1 <- R1 OR " + to_string(val) + " = " + to_string(R1);
-        } else if (inst.mnemonico == "ALLOC") {
-            R1 = 1;
-            cambioMem = "R1 <- 1 (Instancia " + inst.op2 + ")";
         } else if (inst.mnemonico == "STORE") {
             uint32_t dirDest = mapaDirecciones[inst.op1];
             memoriaEjecucion[dirDest] = R1;
@@ -995,27 +945,7 @@ bool GeneradorCodigoMaquina::configurarEntornoYGenerarEjecutable(
         } else if (inst.mnemonico == "CMP") {
             int val = obtenerValorOperando(inst.op2);
             flagZero = (R1 == val);
-            if (inst.comentario.find("(>)") != string::npos) {
-                R1 = (R1 > val) ? 1 : 0;
-                cambioMem = "CMP (> " + to_string(val) + ") -> R1 = " + to_string(R1);
-            } else if (inst.comentario.find("(<)") != string::npos) {
-                R1 = (R1 < val) ? 1 : 0;
-                cambioMem = "CMP (< " + to_string(val) + ") -> R1 = " + to_string(R1);
-            } else if (inst.comentario.find("(>=)") != string::npos) {
-                R1 = (R1 >= val) ? 1 : 0;
-                cambioMem = "CMP (>= " + to_string(val) + ") -> R1 = " + to_string(R1);
-            } else if (inst.comentario.find("(<=)") != string::npos) {
-                R1 = (R1 <= val) ? 1 : 0;
-                cambioMem = "CMP (<= " + to_string(val) + ") -> R1 = " + to_string(R1);
-            } else if (inst.comentario.find("(==)") != string::npos) {
-                R1 = (R1 == val) ? 1 : 0;
-                cambioMem = "CMP (== " + to_string(val) + ") -> R1 = " + to_string(R1);
-            } else if (inst.comentario.find("(!=)") != string::npos) {
-                R1 = (R1 != val) ? 1 : 0;
-                cambioMem = "CMP (!= " + to_string(val) + ") -> R1 = " + to_string(R1);
-            } else {
-                cambioMem = "ZF <- " + string(flagZero ? "1" : "0");
-            }
+            cambioMem = "ZF <- " + string(flagZero ? "1" : "0");
         } else if (inst.mnemonico == "JMP") {
             uint32_t dirSalto = mapaDirecciones[inst.op1];
             if (dirAIndice.count(dirSalto)) {
@@ -1040,23 +970,10 @@ bool GeneradorCodigoMaquina::configurarEntornoYGenerarEjecutable(
                 if (dirAIndice.count(dirSalto)) siguienteIdx = dirAIndice[dirSalto];
                 cambioMem = "Salto tomado -> " + formatearHex(dirSalto);
             }
-        } else if (inst.mnemonico == "CALL") {
-            uint32_t dirSalto = mapaDirecciones[inst.op1];
-            if (dirAIndice.count(dirSalto)) {
-                pilaLlamadas.push_back(idx + 1);
-                siguienteIdx = dirAIndice[dirSalto];
-                cambioMem = "CALL -> " + formatearHex(dirSalto);
-            }
         } else if (inst.mnemonico == "RET") {
-            if (!pilaLlamadas.empty()) {
-                siguienteIdx = pilaLlamadas.back();
-                pilaLlamadas.pop_back();
-                cambioMem = "RET -> retorna de subrutina";
-            } else {
-                cambioMem = "Fin de subrutina (RET)";
-                trazaEjecucion.push_back({ciclo++, pcActual, textoInst, R1, cambioMem});
-                break;
-            }
+            cambioMem = "Fin de subrutina (RET)";
+            trazaEjecucion.push_back({ciclo++, pcActual, textoInst, R1, cambioMem});
+            break;
         }
 
         trazaEjecucion.push_back({ciclo++, pcActual, textoInst, R1, cambioMem});

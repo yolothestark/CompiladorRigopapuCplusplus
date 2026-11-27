@@ -9,7 +9,6 @@
 #define TABLASIMBOLOS_HPP
 
 #include <iostream>
-#include <iomanip>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -68,7 +67,6 @@ struct SimboloFuncion {
 class TablaSimbolos {
 private:
     std::vector<std::unordered_map<std::string, Simbolo>> pilaAmbitos;
-    std::vector<Simbolo> historialSimbolos;
     std::unordered_map<std::string, SimboloFuncion> tablaFunciones;
     std::unordered_set<std::string> tablaClases;
     std::function<void(const std::string&, int, int)> notificadorError;
@@ -92,7 +90,6 @@ public:
 
     void reiniciar() {
         pilaAmbitos.clear();
-        historialSimbolos.clear();
         tablaFunciones.clear();
         tablaClases.clear();
         entrarAmbito();
@@ -130,9 +127,7 @@ public:
         }
 
         std::string alcance = (pilaAmbitos.size() == 1) ? "global" : "local";
-        Simbolo nuevoSimbolo = {nombre, tipo, alcance, linea, columna, claseAsociada};
-        ambitoActual[nombre] = nuevoSimbolo;
-        historialSimbolos.push_back(nuevoSimbolo);
+        ambitoActual[nombre] = {nombre, tipo, alcance, linea, columna, claseAsociada};
         return true;
     }
 
@@ -184,66 +179,6 @@ public:
         }
         reportar("El metodo '" + nombre + "' no ha sido declarado.", linea, columna);
         return nullptr;
-    }
-
-    const std::vector<Simbolo>& obtenerHistorialSimbolos() const {
-        return historialSimbolos;
-    }
-
-    const std::unordered_map<std::string, SimboloFuncion>& obtenerTablaFunciones() const {
-        return tablaFunciones;
-    }
-
-    const std::unordered_set<std::string>& obtenerTablaClases() const {
-        return tablaClases;
-    }
-
-    void imprimirTablaSimbolos() const {
-        std::cout << "\n+--------------------------------------------------------------------------------------+\n";
-        std::cout << "| TABLA DE SIMBOLOS SEMANTICA (VARIABLES, OBJETOS, CLASES Y METODOS)                   |\n";
-        std::cout << "+------+----------------------+--------------+------------+-------+-------+------------+\n";
-        std::cout << "| No.  | Identificador        | Tipo de Dato | Alcance    | Linea | Col.  | Clase/Ref  |\n";
-        std::cout << "+------+----------------------+--------------+------------+-------+-------+------------+\n";
-
-        if (historialSimbolos.empty()) {
-            std::cout << "|  --  | (Sin variables)      | --           | --         |   --  |   --  | --         |\n";
-        } else {
-            int n = 1;
-            for (const auto& s : historialSimbolos) {
-                std::string claseRef = s.claseAsociada.empty() ? "--" : s.claseAsociada;
-                std::cout << "| " << std::right << std::setw(3) << n++ << "  | "
-                          << std::left << std::setw(20) << s.nombre << " | "
-                          << std::left << std::setw(12) << tipoDatoToString(s.tipo) << " | "
-                          << std::left << std::setw(10) << s.alcance << " | "
-                          << std::right << std::setw(5) << s.linea << " | "
-                          << std::right << std::setw(5) << s.columna << " | "
-                          << std::left << std::setw(10) << claseRef << " |\n";
-            }
-        }
-        std::cout << "+------+----------------------+--------------+------------+-------+-------+------------+\n";
-
-        if (!tablaClases.empty() || !tablaFunciones.empty()) {
-            std::cout << "| [CLASES Y METODOS REGISTRADOS EN TABLA DE SIMBOLOS]:                                 |\n";
-            for (const auto& c : tablaClases) {
-                std::string infoClase = "  * Clase declarada : " + c;
-                std::cout << "| " << std::left << std::setw(84) << infoClase << " |\n";
-            }
-            for (const auto& par : tablaFunciones) {
-                const auto& f = par.second;
-                std::string firma = f.nombre + "(";
-                for (size_t i = 0; i < f.tiposParametros.size(); ++i) {
-                    if (i > 0) firma += ", ";
-                    firma += tipoDatoToString(f.tiposParametros[i]);
-                }
-                firma += ") -> " + tipoDatoToString(f.tipoRetorno);
-                if (!f.etiqueta.empty()) firma += " [Etiqueta: " + f.etiqueta + "]";
-                if (!f.clasePerteneciente.empty()) firma += " [Clase: " + f.clasePerteneciente + "]";
-                std::string infoMetodo = "  * Metodo declarado: " + firma;
-                if (infoMetodo.size() > 84) infoMetodo = infoMetodo.substr(0, 81) + "...";
-                std::cout << "| " << std::left << std::setw(84) << infoMetodo << " |\n";
-            }
-            std::cout << "+--------------------------------------------------------------------------------------+\n";
-        }
     }
 };
 
